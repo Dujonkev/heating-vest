@@ -5,6 +5,9 @@
 Intégration Home Assistant **locale** pour les gilets chauffants Bluetooth pilotés par l'appli Android
 **HEATING VEST** (Kangerjian Intelligent Technology, `com.geecare.hotvest`).
 
+**Modèle testé :** [POSUGEAR Gilet Chauffant avec Commande APP pour Homme (12 V, 12000 mAh) sur Amazon](https://www.amazon.fr/dp/B0D9LDTLJR).
+D'autres gilets pilotés par l'appli HEATING VEST devraient fonctionner aussi.
+
 > ⚠️ Projet expérimental, non affilié au fabricant. Utilisation à vos risques : c'est un appareil chauffant.
 
 ## Fonctionnement
