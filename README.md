@@ -1,4 +1,4 @@
-<p align="center"><img src="icon.png" width="128" alt="Gilet chauffant"></p>
+<p align="center"><img src="logo.png" width="800" alt="Gilet chauffant pour Home Assistant"></p>
 
 # Gilet chauffant (HEATING VEST) pour Home Assistant
 
