@@ -1,0 +1,118 @@
+blueprint:
+  name: Gilet chauffant – Niveau automatique selon la température
+  description: >-
+    Quand tu allumes le gilet (il devient « à portée »), Home Assistant lance la
+    chauffe et choisit le niveau selon la température extérieure, avec une
+    minuterie de sécurité.
+  domain: automation
+  author: Dujonkev
+  source_url: https://github.com/Dujonkev/heating-vest/blob/main/blueprints/automation/heating_vest/chauffe_auto.yaml
+  homeassistant:
+    min_version: 2024.12.0
+  input:
+    in_range:
+      name: Capteur « À portée » du gilet
+      selector:
+        entity:
+          filter:
+            - integration: heating_vest
+              domain: binary_sensor
+    heating:
+      name: Interrupteur « Chauffage »
+      selector:
+        entity:
+          filter:
+            - integration: heating_vest
+              domain: switch
+    level:
+      name: Sélecteur « Niveau »
+      selector:
+        entity:
+          filter:
+            - integration: heating_vest
+              domain: select
+    timer:
+      name: Minuterie
+      selector:
+        entity:
+          filter:
+            - integration: heating_vest
+              domain: number
+    outside_temperature:
+      name: Température extérieure
+      description: Un capteur de température (station météo, capteur extérieur…).
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: temperature
+    cold:
+      name: En dessous de… → niveau 3 (60 °C)
+      default: 8
+      selector:
+        number:
+          min: -10
+          max: 25
+          step: 0.5
+          unit_of_measurement: °C
+    cool:
+      name: En dessous de… → niveau 2 (50 °C)
+      description: Au-dessus, niveau 1 (40 °C).
+      default: 14
+      selector:
+        number:
+          min: -10
+          max: 30
+          step: 0.5
+          unit_of_measurement: °C
+    minutes:
+      name: Arrêt automatique après
+      description: 0 = pas de minuterie.
+      default: 60
+      selector:
+        number:
+          min: 0
+          max: 120
+          step: 5
+          unit_of_measurement: min
+
+variables:
+  temperature_entity: !input outside_temperature
+  cold_limit: !input cold
+  cool_limit: !input cool
+  timer_minutes: !input minutes
+
+triggers:
+  - trigger: state
+    entity_id: !input in_range
+    from: "off"
+    to: "on"
+
+conditions:
+  - condition: template
+    value_template: "{{ states(temperature_entity) | is_number }}"
+
+actions:
+  # Laisse au gilet le temps d'annoncer son état avant d'envoyer les commandes.
+  - delay: 3
+  - action: switch.turn_on
+    target:
+      entity_id: !input heating
+  - action: select.select_option
+    target:
+      entity_id: !input level
+    data:
+      option: >-
+        {% set t = states(temperature_entity) | float %}
+        {{ '3' if t < cold_limit | float else ('2' if t < cool_limit | float else '1') }}
+  - if:
+      - condition: template
+        value_template: "{{ timer_minutes | int > 0 }}"
+    then:
+      - action: number.set_value
+        target:
+          entity_id: !input timer
+        data:
+          value: "{{ timer_minutes | int }}"
+
+mode: single

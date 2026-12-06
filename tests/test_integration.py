@@ -1,7 +1,7 @@
 """Tests de bout en bout : entités, disponibilité, commandes."""
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import timedelta, UTC
 from unittest.mock import patch
 
 import pytest
@@ -166,3 +166,34 @@ async def test_commands_are_serialized(hass: HomeAssistant, setup) -> None:
     await asyncio.gather(coordinator.async_turn_on(), coordinator.async_set_level("3"))
     assert order == [CMD_POWER, CMD_TEMP]
     assert state_from_status(status_bytes(power=True, level=3, temperature=60)) == coordinator.state
+
+
+async def test_last_seen_restored_after_restart(hass: HomeAssistant, fake_bluetooth) -> None:
+    """La dernière annonce connue survit au redémarrage de Home Assistant."""
+    from datetime import datetime
+
+    from homeassistant.core import State
+    from pytest_homeassistant_custom_component.common import mock_restore_cache_with_extra_data
+
+    entity_id = "sensor.gilet_chauffant_last_advertisement"
+    seen = datetime(2026, 12, 5, 20, 0, tzinfo=UTC)
+    mock_restore_cache_with_extra_data(
+        hass,
+        [
+            (
+                State(entity_id, seen.isoformat()),
+                {"native_value": {"__type": "<class 'datetime.datetime'>", "isoformat": seen.isoformat()}, "native_unit_of_measurement": None},
+            )
+        ],
+    )
+    er.async_get(hass).async_get_or_create(
+        "sensor", DOMAIN, f"{ADDRESS}_last_seen", suggested_object_id="gilet_chauffant_last_advertisement"
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=ADDRESS,
+        data={"address": ADDRESS, "esphome_action": "esphome.gilet_chauffant_ble_send_adv"},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == "2026-12-05T20:00:00+00:00"

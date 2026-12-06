@@ -68,6 +68,65 @@ Ensuite : *Paramètres → Appareils et services → Ajouter une intégration �
 (le gilet allumé est aussi découvert automatiquement). Le champ **Action ESPHome** vaut par défaut
 `esphome.gilet_chauffant_ble_send_adv` ; il est modifiable plus tard dans les options de l'intégration.
 
+## 🎨 Carte prête à l'emploi
+
+Uniquement des cartes natives de Home Assistant : rien à installer. Tableau de bord →
+✏️ **Modifier** → **+ Ajouter une carte** → **Manuel**, puis colle le YAML ci-dessous
+(aussi dans [`examples/carte-dashboard.yaml`](examples/carte-dashboard.yaml)).
+
+<details>
+<summary>Afficher le YAML de la carte</summary>
+
+```yaml
+# Carte « Gilet chauffant » prête à l'emploi (cartes natives de Home Assistant uniquement).
+type: vertical-stack
+cards:
+  - type: heading
+    heading: Gilet chauffant
+    icon: mdi:heat-wave
+    badges:
+      - type: entity
+        entity: binary_sensor.gilet_chauffant_a_portee
+        show_state: true
+  - type: tile
+    entity: switch.gilet_chauffant_chauffage
+    name: Chauffage
+    state_content:
+      - state
+      - last_changed
+    features:
+      - type: toggle
+  - type: tile
+    entity: select.gilet_chauffant_niveau
+    name: Niveau (1 = 40 °C · 2 = 50 °C · 3 = 60 °C)
+    features:
+      - type: select-options
+  - type: tile
+    entity: number.gilet_chauffant_minuterie
+    name: Minuterie
+    features:
+      - type: numeric-input
+        style: slider
+  - type: glance
+    entities:
+      - entity: sensor.gilet_chauffant_temperature_de_consigne
+        name: Consigne
+      - entity: sensor.gilet_chauffant_temps_restant
+        name: Reste
+      - entity: sensor.gilet_chauffant_derniere_annonce
+        name: Vu
+```
+
+</details>
+
+## 🤖 Blueprint : Niveau automatique selon la température
+
+[![Importer le blueprint dans Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Fchauffe_auto.yaml)
+
+Quand tu allumes le gilet, lance la chauffe au bon niveau d'après la température extérieure, avec arrêt automatique. Clique sur le bouton, puis **Paramètres → Automatisations
+et scènes → Blueprints → Niveau automatique selon la température** pour créer l'automatisation.
+Fichier : [`blueprints/automation/heating_vest/chauffe_auto.yaml`](blueprints/automation/heating_vest/chauffe_auto.yaml).
+
 ## Protocole (rétro-ingénierie)
 
 Commande diffusée par le téléphone (annonce brute `04 09 'TSE' 11 07` + 16 octets) : UUID 128 bits dont les octets (little-endian) sont :
@@ -99,6 +158,11 @@ Les tests simulent les annonces du gilet et l'émetteur ESPHome ; ils sont lanc�
 avec hassfest et la validation HACS.
 
 ## Nouveautés
+
+### 0.4.2
+
+- Le capteur « Dernière annonce » se souvient de sa valeur après un redémarrage de Home Assistant.
+- Carte de tableau de bord prête à l'emploi et blueprint « Niveau automatique selon la température ».
 
 ### 0.4.1
 

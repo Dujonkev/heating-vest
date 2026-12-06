@@ -1,0 +1,37 @@
+# Carte « Gilet chauffant » prête à l'emploi (cartes natives de Home Assistant uniquement).
+type: vertical-stack
+cards:
+  - type: heading
+    heading: Gilet chauffant
+    icon: mdi:heat-wave
+    badges:
+      - type: entity
+        entity: binary_sensor.gilet_chauffant_a_portee
+        show_state: true
+  - type: tile
+    entity: switch.gilet_chauffant_chauffage
+    name: Chauffage
+    state_content:
+      - state
+      - last_changed
+    features:
+      - type: toggle
+  - type: tile
+    entity: select.gilet_chauffant_niveau
+    name: Niveau (1 = 40 °C · 2 = 50 °C · 3 = 60 °C)
+    features:
+      - type: select-options
+  - type: tile
+    entity: number.gilet_chauffant_minuterie
+    name: Minuterie
+    features:
+      - type: numeric-input
+        style: slider
+  - type: glance
+    entities:
+      - entity: sensor.gilet_chauffant_temperature_de_consigne
+        name: Consigne
+      - entity: sensor.gilet_chauffant_temps_restant
+        name: Reste
+      - entity: sensor.gilet_chauffant_derniere_annonce
+        name: Vu

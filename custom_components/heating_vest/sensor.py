@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from homeassistant.components.sensor import (
+    RestoreSensor,
     SensorDeviceClass,
     SensorEntity,
     SensorStateClass,
@@ -66,17 +67,29 @@ class VestRssiSensor(VestEntity, SensorEntity):
         return self.coordinator.rssi
 
 
-class VestLastSeenSensor(VestEntity, SensorEntity):
-    """Heure de la dernière annonce reçue (reste disponible quand le gilet est hors de portée)."""
+class VestLastSeenSensor(VestEntity, RestoreSensor):
+    """Heure de la dernière annonce reçue.
+
+    Reste disponible hors de portée et se souvient de sa valeur après un
+    redémarrage de Home Assistant.
+    """
 
     _diagnostic_listener = True
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _restored: datetime | None = None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if (last := await self.async_get_last_sensor_data()) is not None and isinstance(
+            last.native_value, datetime
+        ):
+            self._restored = last.native_value
 
     @property
     def available(self) -> bool:
-        return self.coordinator.last_seen_at is not None
+        return self.native_value is not None
 
     @property
     def native_value(self) -> datetime | None:
-        return self.coordinator.last_seen_at
+        return self.coordinator.last_seen_at or self._restored
