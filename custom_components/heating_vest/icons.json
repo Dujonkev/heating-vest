@@ -1,0 +1,46 @@
+{
+  "entity": {
+    "switch": {
+      "power": {
+        "default": "mdi:heat-wave",
+        "state": {
+          "off": "mdi:snowflake-melt"
+        }
+      }
+    },
+    "select": {
+      "level": {
+        "default": "mdi:thermometer-lines",
+        "state": {
+          "1": "mdi:thermometer-low",
+          "2": "mdi:thermometer",
+          "3": "mdi:thermometer-high"
+        }
+      }
+    },
+    "number": {
+      "timer": {
+        "default": "mdi:timer-outline"
+      }
+    },
+    "sensor": {
+      "setpoint": {
+        "default": "mdi:thermometer-chevron-up"
+      },
+      "remaining": {
+        "default": "mdi:timer-sand"
+      },
+      "last_seen": {
+        "default": "mdi:clock-check-outline"
+      }
+    },
+    "binary_sensor": {
+      "in_range": {
+        "default": "mdi:bluetooth-off",
+        "state": {
+          "on": "mdi:bluetooth-connect"
+        }
+      }
+    }
+  }
+}

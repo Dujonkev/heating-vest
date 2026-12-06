@@ -160,6 +160,11 @@ avec hassfest et la validation HACS.
 
 ## Nouveautés
 
+### 0.4.3
+
+- Icônes qui suivent l'état : flamme allumée/éteinte, thermomètre selon le niveau,
+  Bluetooth connecté ou non pour « À portée ».
+
 ### 0.4.2
 
 - Le capteur « Dernière annonce » se souvient de sa valeur après un redémarrage de Home Assistant.

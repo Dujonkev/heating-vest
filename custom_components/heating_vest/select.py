@@ -14,7 +14,6 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
 
 
 class VestLevelSelect(VestEntity, SelectEntity):
-    _attr_icon = "mdi:thermometer-lines"
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)

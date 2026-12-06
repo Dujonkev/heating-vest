@@ -15,7 +15,6 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
 
 
 class VestPowerSwitch(VestEntity, SwitchEntity):
-    _attr_icon = "mdi:heat-wave"
 
     @property
     def is_on(self) -> bool:
