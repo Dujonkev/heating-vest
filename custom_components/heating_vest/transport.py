@@ -11,7 +11,7 @@ import uuid
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
-from .const import ADV_DURATION_MS
+from .const import ADV_DURATION_MS, DOMAIN
 
 
 def build_payload(address: str, value: int, cmd: int, seq: int) -> bytes:
@@ -35,7 +35,11 @@ class EsphomeTransport:
     def __init__(self, hass: HomeAssistant, action: str) -> None:
         domain, _, service = action.partition(".")
         if not domain or not service:
-            raise HomeAssistantError(f"Action ESPHome invalide : {action}")
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="invalid_action",
+                translation_placeholders={"action": action},
+            )
         self.hass = hass
         self.domain = domain
         self.service = service
@@ -43,7 +47,9 @@ class EsphomeTransport:
     async def send(self, payload: bytes) -> None:
         if not self.hass.services.has_service(self.domain, self.service):
             raise HomeAssistantError(
-                f"L'action {self.domain}.{self.service} n'existe pas : l'ESP32 est-il en ligne ?"
+                translation_domain=DOMAIN,
+                translation_key="action_missing",
+                translation_placeholders={"action": f"{self.domain}.{self.service}"},
             )
         await self.hass.services.async_call(
             self.domain,

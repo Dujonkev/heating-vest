@@ -1,6 +1,7 @@
 """Configuration du gilet chauffant."""
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import voluptuous as vol
@@ -17,6 +18,16 @@ from homeassistant.config_entries import (
 from homeassistant.core import callback
 
 from .const import CONF_ADDRESS, CONF_SERVICE, DEFAULT_SERVICE, DOMAIN
+
+_MAC = re.compile(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$")
+_ACTION = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
+
+
+def _action_error(action: str) -> str | None:
+    """Vide = adaptateur local ; sinon « domaine.action » en minuscules."""
+    if action and not _ACTION.match(action):
+        return "invalid_action"
+    return None
 
 
 def _service_schema(default: str) -> dict:
@@ -43,40 +54,59 @@ class VestConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         assert self._discovery
+        errors: dict[str, str] = {}
+        action = DEFAULT_SERVICE
         if user_input is not None:
-            return self.async_create_entry(
-                title="Gilet chauffant",
-                data={
-                    CONF_ADDRESS: self._discovery.address.upper(),
-                    CONF_SERVICE: user_input.get(CONF_SERVICE, "").strip(),
-                },
-            )
+            action = user_input.get(CONF_SERVICE, "").strip()
+            if error := _action_error(action):
+                errors[CONF_SERVICE] = error
+            else:
+                return self.async_create_entry(
+                    title="Gilet chauffant",
+                    data={
+                        CONF_ADDRESS: self._discovery.address.upper(),
+                        CONF_SERVICE: action,
+                    },
+                )
         return self.async_show_form(
             step_id="confirm",
-            data_schema=vol.Schema(_service_schema(DEFAULT_SERVICE)),
+            data_schema=vol.Schema(_service_schema(action)),
             description_placeholders={"address": self._discovery.address},
+            errors=errors,
         )
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        action = DEFAULT_SERVICE
+        default = ""
         if user_input is not None:
-            address = user_input[CONF_ADDRESS].strip().upper()
-            await self.async_set_unique_id(address)
-            self._abort_if_unique_id_configured()
-            return self.async_create_entry(
-                title="Gilet chauffant",
-                data={CONF_ADDRESS: address, CONF_SERVICE: user_input.get(CONF_SERVICE, "").strip()},
-            )
-        found = [
-            i.address
-            for i in async_discovered_service_info(self.hass, connectable=False)
-            if (i.name or "").lower().startswith("ves")
-        ]
-        default = found[0] if found else ""
+            address = user_input[CONF_ADDRESS].strip().upper().replace("-", ":")
+            action = user_input.get(CONF_SERVICE, "").strip()
+            default = address
+            if not _MAC.match(address):
+                errors[CONF_ADDRESS] = "invalid_address"
+            elif error := _action_error(action):
+                errors[CONF_SERVICE] = error
+            else:
+                await self.async_set_unique_id(address)
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title="Gilet chauffant",
+                    data={CONF_ADDRESS: address, CONF_SERVICE: action},
+                )
+        else:
+            found = [
+                i.address
+                for i in async_discovered_service_info(self.hass, connectable=False)
+                if (i.name or "").lower().startswith("ves")
+            ]
+            default = found[0] if found else ""
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
-                {vol.Required(CONF_ADDRESS, default=default): str, **_service_schema(DEFAULT_SERVICE)}
+                {vol.Required(CONF_ADDRESS, default=default): str, **_service_schema(action)}
             ),
+            errors=errors,
         )
 
 
@@ -84,9 +114,17 @@ class VestOptionsFlow(OptionsFlow):
     """Permet de changer l'action ESPHome utilisée pour émettre."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(data={CONF_SERVICE: user_input.get(CONF_SERVICE, "").strip()})
-        current = self.config_entry.options.get(
-            CONF_SERVICE, self.config_entry.data.get(CONF_SERVICE, DEFAULT_SERVICE)
+            current = user_input.get(CONF_SERVICE, "").strip()
+            if error := _action_error(current):
+                errors[CONF_SERVICE] = error
+            else:
+                return self.async_create_entry(data={CONF_SERVICE: current})
+        else:
+            current = self.config_entry.options.get(
+                CONF_SERVICE, self.config_entry.data.get(CONF_SERVICE, DEFAULT_SERVICE)
+            )
+        return self.async_show_form(
+            step_id="init", data_schema=vol.Schema(_service_schema(current)), errors=errors
         )
-        return self.async_show_form(step_id="init", data_schema=vol.Schema(_service_schema(current)))

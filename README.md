@@ -100,6 +100,13 @@ avec hassfest et la validation HACS.
 
 ## Nouveautés
 
+### 0.4.1
+
+- Configuration : l'adresse MAC et l'action ESPHome sont vérifiées à la saisie
+  (plus d'intégration qui refuse de démarrer à cause d'une faute de frappe).
+- Messages d'erreur de l'émetteur ESPHome traduits.
+- Actions GitHub à jour.
+
 ### 0.4.0
 
 - Capteur binaire **À portée** (toujours disponible).
