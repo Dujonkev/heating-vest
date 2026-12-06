@@ -50,6 +50,11 @@
       "last_seen": {
         "name": "Last advertisement"
       }
+    },
+    "binary_sensor": {
+      "in_range": {
+        "name": "In range"
+      }
     }
   },
   "options": {

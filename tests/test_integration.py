@@ -5,12 +5,14 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
-
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.heating_vest.const import CMD_POWER, CMD_TEMP, DOMAIN
 from custom_components.heating_vest.coordinator import state_from_status
@@ -37,7 +39,7 @@ async def setup(hass: HomeAssistant, fake_bluetooth):
     await hass.async_block_till_done()
     coordinator = entry.runtime_data
     transport = FakeTransport()
-    coordinator._transport = transport  # noqa: SLF001
+    coordinator._transport = transport
     return entry, coordinator, transport, fake_bluetooth["callback"]
 
 
@@ -58,6 +60,16 @@ async def test_state_from_advertisements(hass: HomeAssistant, setup) -> None:
     assert hass.states.get(_eid(hass, "select", "level")).state == "3"
     assert hass.states.get(_eid(hass, "sensor", "setpoint")).state == "60"
     assert hass.states.get(_eid(hass, "number", "timer")).state == "20"
+    assert hass.states.get(_eid(hass, "binary_sensor", "in_range")).state == "on"
+
+    from custom_components.heating_vest.diagnostics import (
+        async_get_config_entry_diagnostics,
+    )
+
+    entry = setup[0]
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert ADDRESS not in str(diag)
+    assert diag["state"]["level"] == 3
 
 
 async def test_goes_unavailable_without_advertisements(hass: HomeAssistant, setup, freezer) -> None:
@@ -74,6 +86,8 @@ async def test_goes_unavailable_without_advertisements(hass: HomeAssistant, setu
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     assert hass.states.get(power).state == STATE_UNAVAILABLE
+    # Le capteur « à portée » reste disponible et passe à off.
+    assert hass.states.get(_eid(hass, "binary_sensor", "in_range")).state == "off"
     # La dernière annonce reste consultable.
     assert hass.states.get(_eid(hass, "sensor", "last_seen")).state != STATE_UNAVAILABLE
 

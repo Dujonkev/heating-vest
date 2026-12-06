@@ -5,7 +5,6 @@ from dataclasses import dataclass, field
 from unittest.mock import patch
 
 import pytest
-
 from homeassistant.core import HomeAssistant
 
 ADDRESS = "ED:67:3B:5A:CD:C0"

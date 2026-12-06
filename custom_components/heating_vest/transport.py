@@ -60,7 +60,9 @@ class BluezTransport:
     """Repli expérimental : émission via l'adaptateur Bluetooth local (BlueZ)."""
 
     def __init__(self) -> None:
-        from .advertiser import VestAdvertiser  # import tardif : dbus uniquement si utilisé
+        from .advertiser import (
+            VestAdvertiser,  # import tardif : dbus uniquement si utilisé
+        )
 
         self._adv = VestAdvertiser()
 

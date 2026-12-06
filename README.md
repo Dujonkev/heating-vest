@@ -41,6 +41,10 @@ Sans annonce du gilet pendant 90 s (gilet éteint ou trop loin), les entités pa
 | `sensor` Temps restant | Temps restant de la minuterie |
 | `sensor` Force du signal *(diagnostic)* | RSSI de la dernière annonce reçue (dBm), rafraîchi toutes les 30 s |
 | `sensor` Dernière annonce *(diagnostic)* | Heure de la dernière annonce reçue (reste visible hors de portée) |
+| `binary_sensor` À portée *(diagnostic)* | Allumé tant que le gilet est entendu ; toujours disponible, idéal pour une automatisation « gilet hors de portée » |
+
+Les diagnostics (**⋮ → Télécharger les diagnostics**) donnent l'état décodé, le RSSI,
+le mode d'envoi (proxy ESPHome ou BlueZ) et la dernière annonce, adresse masquée.
 
 ## Installation
 
@@ -95,6 +99,12 @@ Les tests simulent les annonces du gilet et l'émetteur ESPHome ; ils sont lanc�
 avec hassfest et la validation HACS.
 
 ## Nouveautés
+
+### 0.4.0
+
+- Capteur binaire **À portée** (toujours disponible).
+- Diagnostics téléchargeables.
+- Lint ruff dans la CI, release GitHub automatique sur tag `vX.Y.Z`, Dependabot.
 
 ### 0.3.0
 - Les entités passent indisponibles quand le gilet n'émet plus (auparavant l'état restait figé).

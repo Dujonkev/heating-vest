@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 from .const import CONF_ADDRESS, CONF_SERVICE, DEFAULT_SERVICE
 from .coordinator import VestCoordinator
 
-PLATFORMS = [Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
 
 type VestConfigEntry = ConfigEntry[VestCoordinator]
 

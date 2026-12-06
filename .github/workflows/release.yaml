@@ -1,0 +1,30 @@
+name: Release
+
+# Publie automatiquement une release GitHub (avec notes générées) à chaque tag vX.Y.Z.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publier la release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Vérifier que le tag correspond à la version du manifest
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          VERSION=$(python3 -c "import json,glob;print(json.load(open(glob.glob('custom_components/*/manifest.json')[0]))['version'])")
+          if [ "$TAG" != "$VERSION" ]; then
+            echo "::error::Le tag v$TAG ne correspond pas à la version $VERSION du manifest.json"
+            exit 1
+          fi
+
+      - name: Créer la release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true

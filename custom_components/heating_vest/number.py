@@ -6,6 +6,8 @@ from homeassistant.const import UnitOfTime
 
 from .entity import VestEntity
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     async_add_entities([VestTimerNumber(entry.runtime_data, "timer")])

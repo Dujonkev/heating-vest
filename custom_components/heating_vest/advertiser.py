@@ -21,27 +21,27 @@ class _Advertisement(ServiceInterface):
         self._uuid = service_uuid
 
     @method()
-    def Release(self) -> None:  # noqa: N802
+    def Release(self) -> None:
         return None
 
     @dbus_property(access=PropertyAccess.READ)
-    def Type(self) -> "s":  # noqa: N802,F821
+    def Type(self) -> "s":  # noqa: F821
         return "broadcast"
 
     @dbus_property(access=PropertyAccess.READ)
-    def ServiceUUIDs(self) -> "as":  # noqa: N802,F821
+    def ServiceUUIDs(self) -> "as":  # noqa: F722
         return [self._uuid]
 
     @dbus_property(access=PropertyAccess.READ)
-    def LocalName(self) -> "s":  # noqa: N802,F821
+    def LocalName(self) -> "s":  # noqa: F821
         return "TSE"
 
     @dbus_property(access=PropertyAccess.READ)
-    def MinInterval(self) -> "u":  # noqa: N802,F821
+    def MinInterval(self) -> "u":  # noqa: F821
         return 30
 
     @dbus_property(access=PropertyAccess.READ)
-    def MaxInterval(self) -> "u":  # noqa: N802,F821
+    def MaxInterval(self) -> "u":  # noqa: F821
         return 60
 
 

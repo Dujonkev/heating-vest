@@ -6,6 +6,8 @@ from homeassistant.components.select import SelectEntity
 from .const import LEVEL_TEMPS
 from .entity import VestEntity
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     async_add_entities([VestLevelSelect(entry.runtime_data, "level")])
@@ -13,7 +15,10 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
 
 class VestLevelSelect(VestEntity, SelectEntity):
     _attr_icon = "mdi:thermometer-lines"
-    _attr_options = list(LEVEL_TEMPS)
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self._attr_options = list(LEVEL_TEMPS)
 
     @property
     def current_option(self) -> str | None:

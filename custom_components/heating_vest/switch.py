@@ -7,6 +7,8 @@ from homeassistant.components.switch import SwitchEntity
 
 from .entity import VestEntity
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     async_add_entities([VestPowerSwitch(entry.runtime_data, "power")])

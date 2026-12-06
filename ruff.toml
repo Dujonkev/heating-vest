@@ -1,0 +1,17 @@
+# Configuration du linter ruff (https://docs.astral.sh/ruff/)
+target-version = "py313"
+line-length = 100
+
+[lint]
+select = [
+  "E", "F", "W",   # pycodestyle / pyflakes
+  "B",             # bugbear : bugs probables
+  "UP",            # syntaxe Python moderne
+  "SIM",           # simplifications
+  "ASYNC",         # pièges asyncio (appels bloquants…)
+  "RUF100",        # noqa inutiles
+]
+ignore = [
+  "E501",          # longueur de ligne : gérée au cas par cas
+  "SIM102", "SIM117",
+]

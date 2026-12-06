@@ -50,6 +50,11 @@
       "last_seen": {
         "name": "Dernière annonce"
       }
+    },
+    "binary_sensor": {
+      "in_range": {
+        "name": "À portée"
+      }
     }
   },
   "options": {
