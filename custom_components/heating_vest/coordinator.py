@@ -170,6 +170,19 @@ class VestCoordinator:
 
     @callback
     def _async_periodic(self, _now: datetime | None = None) -> None:
+        # Home Assistant ne rappelle _async_on_advertisement que lorsque le
+        # contenu de l'annonce change : un gilet allumé dont l'état ne bouge pas
+        # n'appelle donc plus rien. Son historique est en revanche mis à jour à
+        # chaque annonce : on y relit l'heure de la dernière annonce reçue.
+        last = bluetooth.async_last_service_info(self.hass, self.address, connectable=False)
+        if last is not None and parse_status(last) is not None:
+            seen = getattr(last, "time", None)
+            if seen is not None and seen > self.last_seen:
+                self.last_seen = seen
+                self.last_seen_at = dt_util.utcnow() - timedelta(
+                    seconds=max(0.0, time.monotonic() - seen)
+                )
+                self.rssi = getattr(last, "rssi", self.rssi)
         available = self.available
         if available != self._was_available:
             self._was_available = available
