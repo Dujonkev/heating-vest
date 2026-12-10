@@ -197,3 +197,28 @@ async def test_last_seen_restored_after_restart(hass: HomeAssistant, fake_blueto
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get(entity_id).state == "2026-12-05T20:00:00+00:00"
+
+
+async def test_heating_time_today(hass: HomeAssistant, setup, freezer) -> None:
+    _, _, _, push = setup
+    heat = _eid(hass, "sensor", "heat_today")
+    assert hass.states.get(heat).state == "0.0"
+
+    push(adv(power=True, level=2, temperature=50, timer_s=0, rssi=-60), None)
+    await hass.async_block_till_done()
+    for _ in range(5):
+        freezer.tick(timedelta(seconds=60))
+        push(adv(power=True, level=2, temperature=50, timer_s=0, rssi=-60), None)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+    assert float(hass.states.get(heat).state) == pytest.approx(5, abs=1.1)
+
+    # Éteint : le compteur ne bouge plus.
+    push(adv(power=False, level=2, temperature=50, timer_s=0, rssi=-60), None)
+    await hass.async_block_till_done()
+    before = float(hass.states.get(heat).state)
+    freezer.tick(timedelta(minutes=3))
+    push(adv(power=False, level=2, temperature=50, timer_s=0, rssi=-60), None)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert float(hass.states.get(heat).state) == pytest.approx(before, abs=0.1)

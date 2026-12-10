@@ -53,6 +53,9 @@
       },
       "last_seen": {
         "name": "Dernière annonce"
+      },
+      "heat_today": {
+        "name": "Temps de chauffe aujourd'hui"
       }
     },
     "binary_sensor": {

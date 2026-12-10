@@ -39,6 +39,7 @@ Sans annonce du gilet pendant 90 s (gilet éteint ou trop loin), les entités pa
 | `number` Minuterie | Arrêt automatique (0–120 min) |
 | `sensor` Température de consigne | Consigne actuelle |
 | `sensor` Temps restant | Temps restant de la minuterie |
+| `sensor` Temps de chauffe aujourd'hui | Minutes de chauffe depuis minuit (historique jour par jour dans les statistiques) |
 | `sensor` Force du signal *(diagnostic)* | RSSI de la dernière annonce reçue (dBm), rafraîchi toutes les 30 s |
 | `sensor` Dernière annonce *(diagnostic)* | Heure de la dernière annonce reçue (reste visible hors de portée) |
 | `binary_sensor` À portée *(diagnostic)* | Allumé tant que le gilet est entendu ; toujours disponible, idéal pour une automatisation « gilet hors de portée » |
@@ -128,6 +129,14 @@ Quand tu allumes le gilet, lance la chauffe au bon niveau d'après la températu
 et scènes → Blueprints → Niveau automatique selon la température** pour créer l'automatisation.
 Fichier : [`blueprints/automation/heating_vest/chauffe_auto.yaml`](blueprints/automation/heating_vest/chauffe_auto.yaml).
 
+## 🛵 Blueprint : Mode tournée (scooter)
+
+[![Importer le blueprint dans Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Ftournee_scooter.yaml)
+
+Le gilet chauffe dès que le scooter quitte la maison et s'éteint 2 minutes après son retour.
+Le niveau suit la température extérieure, et rien ne chauffe au-dessus du seuil « Pas de chauffe ».
+Fichier : [`blueprints/automation/heating_vest/tournee_scooter.yaml`](blueprints/automation/heating_vest/tournee_scooter.yaml).
+
 ## Protocole (rétro-ingénierie)
 
 Commande diffusée par le téléphone (annonce brute `04 09 'TSE' 11 07` + 16 octets) : UUID 128 bits dont les octets (little-endian) sont :
@@ -159,6 +168,11 @@ Les tests simulent les annonces du gilet et l'émetteur ESPHome ; ils sont lanc�
 avec hassfest et la validation HACS.
 
 ## Nouveautés
+
+### 0.5.0
+
+- Capteur **Temps de chauffe aujourd'hui** (remis à zéro à minuit, conservé au redémarrage).
+- Blueprint **Mode tournée** : chauffe au départ du scooter, arrêt au retour.
 
 ### 0.4.3
 

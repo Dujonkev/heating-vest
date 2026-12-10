@@ -1,0 +1,128 @@
+blueprint:
+  name: Gilet chauffant – Mode tournée (scooter)
+  description: >-
+    Le gilet chauffe dès que le scooter quitte la maison (début de tournée) et
+    s'éteint quand il revient. Le niveau suit la température extérieure. Rien
+    n'est envoyé si le gilet n'est pas allumé / à portée.
+  domain: automation
+  author: Dujonkev
+  source_url: https://github.com/Dujonkev/heating-vest/blob/main/blueprints/automation/heating_vest/tournee_scooter.yaml
+  homeassistant:
+    min_version: 2024.12.0
+  input:
+    scooter:
+      name: Scooter
+      description: Traceur du scooter (personne, device_tracker…) qui vaut « home » à la maison.
+      selector:
+        entity:
+          filter:
+            - domain: [person, device_tracker]
+    in_range:
+      name: Capteur « À portée » du gilet
+      selector:
+        entity:
+          filter:
+            - integration: heating_vest
+              domain: binary_sensor
+    heating:
+      name: Interrupteur « Chauffage »
+      selector:
+        entity:
+          filter:
+            - integration: heating_vest
+              domain: switch
+    level:
+      name: Sélecteur « Niveau »
+      selector:
+        entity:
+          filter:
+            - integration: heating_vest
+              domain: select
+    outside_temperature:
+      name: Température extérieure
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: temperature
+    cold:
+      name: En dessous de… → niveau 3 (60 °C)
+      default: 8
+      selector:
+        number:
+          min: -10
+          max: 25
+          step: 0.5
+          unit_of_measurement: °C
+    cool:
+      name: En dessous de… → niveau 2 (50 °C)
+      description: Au-dessus, niveau 1 (40 °C). Au-dessus de « Pas de chauffe », rien.
+      default: 14
+      selector:
+        number:
+          min: -10
+          max: 30
+          step: 0.5
+          unit_of_measurement: °C
+    warm:
+      name: Pas de chauffe au-dessus de…
+      default: 20
+      selector:
+        number:
+          min: 0
+          max: 35
+          step: 0.5
+          unit_of_measurement: °C
+
+variables:
+  temperature_entity: !input outside_temperature
+  cold_limit: !input cold
+  cool_limit: !input cool
+  warm_limit: !input warm
+
+triggers:
+  - trigger: state
+    entity_id: !input scooter
+    from: home
+    id: depart
+  - trigger: state
+    entity_id: !input scooter
+    to: home
+    id: retour
+    for: "00:02:00"
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: depart
+          - condition: state
+            entity_id: !input in_range
+            state: "on"
+          - condition: template
+            value_template: >-
+              {{ states(temperature_entity) | is_number
+                 and states(temperature_entity) | float < warm_limit | float }}
+        sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: !input heating
+          - action: select.select_option
+            target:
+              entity_id: !input level
+            data:
+              option: >-
+                {% set t = states(temperature_entity) | float %}
+                {{ '3' if t < cold_limit | float else ('2' if t < cool_limit | float else '1') }}
+      - conditions:
+          - condition: trigger
+            id: retour
+          - condition: state
+            entity_id: !input heating
+            state: "on"
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: !input heating
+
+mode: queued

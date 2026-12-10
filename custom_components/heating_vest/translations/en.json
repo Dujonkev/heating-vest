@@ -53,6 +53,9 @@
       },
       "last_seen": {
         "name": "Last advertisement"
+      },
+      "heat_today": {
+        "name": "Heating time today"
       }
     },
     "binary_sensor": {
