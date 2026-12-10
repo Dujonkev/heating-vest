@@ -47,10 +47,11 @@ variables:
 triggers:
   - trigger: template
     value_template: >-
-      {{ states(heat_today_entity) | float(0) >= limit | float * 60 }}
+      {{ states(heat_today_entity) | float(0) >= limit_hours | float * 60 }}
 
 trigger_variables:
   heat_today_entity: !input heat_today
+  limit_hours: !input limit
 
 conditions:
   - condition: state
