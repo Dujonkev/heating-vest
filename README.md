@@ -137,6 +137,19 @@ Le gilet chauffe dès que le scooter quitte la maison et s'éteint 2 minutes apr
 Le niveau suit la température extérieure, et rien ne chauffe au-dessus du seuil « Pas de chauffe ».
 Fichier : [`blueprints/automation/heating_vest/tournee_scooter.yaml`](blueprints/automation/heating_vest/tournee_scooter.yaml).
 
+## ⏰ Blueprint : Préchauffage avant le départ
+
+[![Importer le blueprint dans Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Fprechauffage.yaml)
+
+Le gilet chauffe quelques minutes avant ton départ : heure de début de service, moins la durée
+du trajet (ton capteur Waze par exemple), moins le temps de préchauffage.
+
+## 🛡️ Blueprint : Limite de chauffe par jour
+
+[![Importer le blueprint dans Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Fsecurite.yaml)
+
+Coupe le gilet et te prévient au-delà de X heures de chauffe dans la journée.
+
 ## Protocole (rétro-ingénierie)
 
 Commande diffusée par le téléphone (annonce brute `04 09 'TSE' 11 07` + 16 octets) : UUID 128 bits dont les octets (little-endian) sont :

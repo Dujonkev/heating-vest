@@ -1,0 +1,111 @@
+blueprint:
+  name: Gilet chauffant – Préchauffage avant le départ
+  description: >-
+    Le gilet commence à chauffer quelques minutes avant ton départ, pour être
+    chaud en enfilant ta veste. Le départ se calcule depuis une heure fixe
+    (début de service) moins la durée du trajet (par exemple ton capteur Waze
+    « maison → travail »). Rien n'est envoyé si le gilet n'est pas allumé.
+  domain: automation
+  author: Dujonkev
+  source_url: https://github.com/Dujonkev/heating-vest/blob/main/blueprints/automation/heating_vest/prechauffage.yaml
+  homeassistant:
+    min_version: 2024.12.0
+  input:
+    start_time:
+      name: Heure d'arrivée voulue (début de service)
+      default: "18:30:00"
+      selector:
+        time:
+    days:
+      name: Jours
+      default: [mon, tue, wed, thu, fri, sat, sun]
+      selector:
+        select:
+          multiple: true
+          options:
+            - { label: Lundi, value: mon }
+            - { label: Mardi, value: tue }
+            - { label: Mercredi, value: wed }
+            - { label: Jeudi, value: thu }
+            - { label: Vendredi, value: fri }
+            - { label: Samedi, value: sat }
+            - { label: Dimanche, value: sun }
+    travel_time:
+      name: Durée du trajet (capteur en minutes, optionnel)
+      description: Par exemple sensor.waze_trajet_maison_vers_cosmo. Vide = 0 min.
+      default: ""
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+    lead:
+      name: Préchauffer pendant
+      default: 5
+      selector:
+        number:
+          min: 1
+          max: 30
+          unit_of_measurement: min
+    in_range:
+      name: Capteur « À portée » du gilet
+      selector:
+        entity:
+          filter:
+            - integration: heating_vest
+              domain: binary_sensor
+    heating:
+      name: Interrupteur « Chauffage »
+      selector:
+        entity:
+          filter:
+            - integration: heating_vest
+              domain: switch
+    level:
+      name: Sélecteur « Niveau »
+      selector:
+        entity:
+          filter:
+            - integration: heating_vest
+              domain: select
+    preheat_level:
+      name: Niveau de préchauffage
+      default: "3"
+      selector:
+        select:
+          options:
+            - { label: "1 (40 °C)", value: "1" }
+            - { label: "2 (50 °C)", value: "2" }
+            - { label: "3 (60 °C)", value: "3" }
+
+variables:
+  start_time: !input start_time
+  days: !input days
+  travel_entity: !input travel_time
+  lead: !input lead
+
+triggers:
+  - trigger: time_pattern
+    minutes: "/1"
+
+conditions:
+  - condition: template
+    value_template: >-
+      {% set travel = states(travel_entity) | float(0) if travel_entity else 0 %}
+      {% set target = today_at(start_time) - timedelta(minutes=travel + lead | float) %}
+      {{ now().strftime('%a') | lower in days
+         and target <= now() < target + timedelta(minutes=1) }}
+  - condition: state
+    entity_id: !input in_range
+    state: "on"
+
+actions:
+  - action: switch.turn_on
+    target:
+      entity_id: !input heating
+  - action: select.select_option
+    target:
+      entity_id: !input level
+    data:
+      option: !input preheat_level
+
+mode: single

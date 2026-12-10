@@ -1,0 +1,74 @@
+blueprint:
+  name: Gilet chauffant – Limite de chauffe par jour
+  description: >-
+    Coupe le gilet et te prévient quand il a chauffé plus longtemps que la
+    limite dans la journée (compteur « Temps de chauffe aujourd'hui »).
+  domain: automation
+  author: Dujonkev
+  source_url: https://github.com/Dujonkev/heating-vest/blob/main/blueprints/automation/heating_vest/securite.yaml
+  homeassistant:
+    min_version: 2024.12.0
+  input:
+    heat_today:
+      name: Capteur « Temps de chauffe aujourd'hui »
+      selector:
+        entity:
+          filter:
+            - integration: heating_vest
+              domain: sensor
+              device_class: duration
+    heating:
+      name: Interrupteur « Chauffage »
+      selector:
+        entity:
+          filter:
+            - integration: heating_vest
+              domain: switch
+    limit:
+      name: Limite par jour
+      default: 4
+      selector:
+        number:
+          min: 0.5
+          max: 12
+          step: 0.5
+          unit_of_measurement: h
+    notify:
+      name: Prévenir sur (optionnel)
+      description: Une action de notification, par exemple notify.mobile_app_galaxy_s24kevin.
+      default: ""
+      selector:
+        text:
+
+variables:
+  limit: !input limit
+  notify: !input notify
+
+triggers:
+  - trigger: template
+    value_template: >-
+      {{ states(heat_today_entity) | float(0) >= limit | float * 60 }}
+
+trigger_variables:
+  heat_today_entity: !input heat_today
+
+conditions:
+  - condition: state
+    entity_id: !input heating
+    state: "on"
+
+actions:
+  - action: switch.turn_off
+    target:
+      entity_id: !input heating
+  - if:
+      - condition: template
+        value_template: "{{ notify | length > 0 }}"
+    then:
+      - action: "{{ notify }}"
+        data:
+          title: Gilet chauffant
+          message: >-
+            Coupé : {{ limit }} h de chauffe aujourd'hui. Rallume-le si tu en as encore besoin.
+
+mode: single
