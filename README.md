@@ -60,8 +60,13 @@ le mode d'envoi (proxy ESPHome ou BlueZ) et la dernière annonce, adresse masqu�
 > Utilisez un ESP32 **dédié** : un proxy Bluetooth qui scanne en continu émet mal en parallèle.
 
 ### 2. L'intégration
-**HACS (dépôt personnalisé)** : HACS → ⋮ → *Dépôts personnalisés* → `https://github.com/Dujonkev/heating-vest`,
-catégorie **Intégration**, installez **Gilet chauffant (HEATING VEST)** puis redémarrez Home Assistant.
+**HACS (recommandé)** : dans HACS → **Intégrations**, recherchez **Gilet chauffant (HEATING VEST)**,
+ouvrez sa fiche, puis installez l'intégration. Redémarrez Home Assistant.
+
+**HACS (dépôt personnalisé)** : si l'intégration n'apparaît pas encore dans la recherche HACS, ou pour
+installer une version qui n'est pas encore publiée, allez dans HACS → ⋮ → *Dépôts personnalisés* →
+`https://github.com/Dujonkev/heating-vest`, catégorie **Intégration**, puis installez
+**Gilet chauffant (HEATING VEST)**.
 
 **Manuelle** : copiez `custom_components/heating_vest` dans `config/custom_components/` puis redémarrez.
 
