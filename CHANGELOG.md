@@ -5,14 +5,14 @@
 - Nouveaux blueprints **Préchauffage avant le départ** et **Limite de chauffe par jour**.
 - Logo aux noms de fichiers attendus par Home Assistant.
 
-## 0.4.4
-
-- Le gilet ne passe plus « hors de portée » quand son état ne change pas.
-
 ## 0.5.0
 
 - Capteur **Temps de chauffe aujourd'hui** (remis à zéro à minuit, conservé au redémarrage).
 - Blueprint **Mode tournée** : chauffe au départ du scooter, arrêt au retour.
+
+## 0.4.4
+
+- Le gilet ne passe plus « hors de portée » quand son état ne change pas.
 
 ## 0.4.3
 
