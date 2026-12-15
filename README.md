@@ -1,84 +1,96 @@
 <p align="center"><img src="logo.png" width="800" alt="Gilet chauffant pour Home Assistant"></p>
 
-# Gilet chauffant (HEATING VEST) pour Home Assistant
+<h1 align="center">🔥 Gilet chauffant (HEATING VEST) pour Home Assistant</h1>
 
-Intégration Home Assistant **locale** pour les gilets chauffants Bluetooth pilotés par l'appli Android
-**HEATING VEST** (Kangerjian Intelligent Technology, `com.geecare.hotvest`).
+<p align="center">
+  <b>Ton gilet chauffant Bluetooth piloté en local depuis Home Assistant.</b><br>
+  Marche/arrêt, niveau, minuterie, chauffe automatique selon la météo, au départ du scooter ou avant le service.
+</p>
 
-**Modèle testé :** [POSUGEAR Gilet Chauffant avec Commande APP pour Homme (12 V, 12000 mAh) sur Amazon](https://www.amazon.fr/dp/B0D9LDTLJR).
-D'autres gilets pilotés par l'appli HEATING VEST devraient fonctionner aussi.
+<p align="center">
+  <a href="https://github.com/Dujonkev/heating-vest/releases/latest"><img src="https://img.shields.io/github/v/release/Dujonkev/heating-vest?label=version" alt="Dernière version"></a>
+  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-par%20défaut-41BDF5.svg" alt="Disponible dans HACS"></a>
+  <img src="https://img.shields.io/badge/Home%20Assistant-2024.12%2B-blue.svg" alt="Home Assistant 2024.12+">
+  <a href="https://github.com/Dujonkev/heating-vest/actions/workflows/validate.yaml"><img src="https://github.com/Dujonkev/heating-vest/actions/workflows/validate.yaml/badge.svg" alt="Validation"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Dujonkev/heating-vest" alt="Licence MIT"></a>
+</p>
 
-> ⚠️ Projet expérimental, non affilié au fabricant. Utilisation à vos risques : c'est un appareil chauffant.
+Intégration **100 % locale** pour les gilets chauffants Bluetooth pilotés par l'appli Android **HEATING VEST** (Kangerjian Intelligent Technology, `com.geecare.hotvest`).
 
-## Fonctionnement
+**Modèle testé :** [POSUGEAR gilet chauffant avec commande APP pour homme (12 V, 12000 mAh)](https://www.amazon.fr/dp/B0D9LDTLJR). Les autres gilets pilotés par l'appli HEATING VEST devraient fonctionner aussi.
 
-Le gilet n'accepte aucune connexion Bluetooth : il **diffuse son état** dans ses annonces BLE (nom `ves…`)
-et **écoute les annonces** du téléphone. L'intégration fait exactement pareil :
+> [!WARNING]
+> Projet expérimental, non affilié au fabricant. C'est un appareil chauffant : utilisez-le avec prudence et à vos risques. Le blueprint [Limite de chauffe par jour](#-blueprints) est conseillé.
 
-- **lecture de l'état** : en passif, via le Bluetooth de Home Assistant (adaptateur local ou proxy ESPHome) ;
-- **envoi des commandes** : via un **ESP32 dédié sous ESPHome** qui diffuse l'annonce
-  (firmware fourni dans [`esphome/gilet-chauffant-ble.yaml`](esphome/gilet-chauffant-ble.yaml)).
+## Sommaire
 
-Chaque commande est répétée (jusqu'à 3 fois) tant que le gilet ne confirme pas le changement.
-Si le gilet ne confirme toujours pas, ou s'il est hors de portée, Home Assistant affiche une **erreur
-explicite** dans l'interface (au lieu d'échouer en silence). Les commandes rapprochées
-(ex. « allumer » puis « niveau 3 ») sont envoyées **l'une après l'autre**.
+- [Ce qu'il faut](#-ce-quil-faut)
+- [Installation en 3 étapes](#-installation-en-3-étapes)
+- [Entités](#-entités)
+- [Carte prête à l'emploi](#-carte-prête-à-lemploi)
+- [Blueprints](#-blueprints)
+- [Comment ça marche](#-comment-ça-marche)
+- [Dépannage](#-dépannage)
+- [Protocole et développement](#-protocole-et-développement)
 
-Sans annonce du gilet pendant 90 s (gilet éteint ou trop loin), les entités passent
-**indisponibles** ; elles reviennent dès la prochaine annonce.
+## 🧰 Ce qu'il faut
 
-> ℹ️ Un repli « adaptateur Bluetooth local » (BlueZ) existe si le champ *Action ESPHome* est laissé vide,
-> mais il est **déconseillé** : sur certains serveurs il a déstabilisé la pile Bluetooth de Home Assistant.
+- Home Assistant **2024.12 ou ultérieur** avec le Bluetooth (adaptateur local ou proxy Bluetooth ESPHome) à portée du gilet, pour **lire** son état.
+- Un **ESP32 dédié** sous ESPHome (`esp32dev` classique, quelques euros) pour **envoyer** les commandes. Le firmware est fourni.
 
-## Entités
+## 🚀 Installation en 3 étapes
+
+### 1. Flasher l'ESP32 émetteur
+
+1. Dans ESPHome, créez un appareil à partir de [`esphome/gilet-chauffant-ble.yaml`](esphome/gilet-chauffant-ble.yaml) (secrets : voir [`esphome/secrets.example.yaml`](esphome/secrets.example.yaml)).
+2. Flashez l'ESP32 et placez-le près de l'endroit où vous portez le gilet.
+3. Ajoutez l'appareil ESPHome dans Home Assistant (découvert automatiquement). L'action `esphome.gilet_chauffant_ble_send_adv` apparaît dans **Outils de développement → Actions**.
+
+> [!TIP]
+> Utilisez un ESP32 **dédié** : un proxy Bluetooth qui scanne en continu émet mal en parallèle.
+
+### 2. Installer l'intégration
+
+L'intégration est disponible **directement dans HACS** :
+
+[![Ouvrir dans HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dujonkev&repository=heating-vest&category=integration)
+
+Recherchez **Gilet chauffant (HEATING VEST)** dans HACS, installez-le, puis redémarrez Home Assistant.
+
+<details>
+<summary>Autres méthodes</summary>
+
+- **Dépôt personnalisé HACS** (pour une version pas encore publiée) : HACS → ⋮ → Dépôts personnalisés → `https://github.com/Dujonkev/heating-vest`, catégorie **Intégration**.
+- **Manuelle** : copiez `custom_components/heating_vest` dans `config/custom_components/` puis redémarrez.
+</details>
+
+### 3. Ajouter le gilet
+
+Allumez le gilet : il est **découvert automatiquement**. Sinon :
+
+[![Ajouter l'intégration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=heating_vest)
+
+Le champ **Action ESPHome** vaut par défaut `esphome.gilet_chauffant_ble_send_adv`; il reste modifiable dans les options. L'adresse MAC et l'action sont vérifiées à la saisie.
+
+## 🧩 Entités
 
 | Entité | Rôle |
 |---|---|
-| `switch` Chauffage | Marche / arrêt |
-| `select` Niveau | 1 (40 °C), 2 (50 °C), 3 (60 °C) |
-| `number` Minuterie | Arrêt automatique (0–120 min) |
-| `sensor` Température de consigne | Consigne actuelle |
-| `sensor` Temps restant | Temps restant de la minuterie |
-| `sensor` Temps de chauffe aujourd'hui | Minutes de chauffe depuis minuit (historique jour par jour dans les statistiques) |
-| `sensor` Force du signal *(diagnostic)* | RSSI de la dernière annonce reçue (dBm), rafraîchi toutes les 30 s |
-| `sensor` Dernière annonce *(diagnostic)* | Heure de la dernière annonce reçue (reste visible hors de portée) |
-| `binary_sensor` À portée *(diagnostic)* | Allumé tant que le gilet est entendu ; toujours disponible, idéal pour une automatisation « gilet hors de portée » |
+| `switch` **Chauffage** | Marche / arrêt |
+| `select` **Niveau** | 1 (40 °C), 2 (50 °C), 3 (60 °C) |
+| `number` **Minuterie** | Arrêt automatique (0–120 min) |
+| `sensor` **Température de consigne** | Consigne actuelle |
+| `sensor` **Temps restant** | Temps restant de la minuterie |
+| `sensor` **Temps de chauffe aujourd'hui** | Minutes de chauffe depuis minuit (historique jour par jour dans les statistiques) |
+| `binary_sensor` **À portée** *(diagnostic)* | Allumé tant que le gilet est entendu; toujours disponible, idéal pour une automatisation « gilet hors de portée » |
+| `sensor` **Force du signal** *(diagnostic)* | RSSI de la dernière annonce (dBm), rafraîchi toutes les 30 s |
+| `sensor` **Dernière annonce** *(diagnostic)* | Heure de la dernière annonce reçue (reste visible hors de portée) |
 
-Les diagnostics (**⋮ → Télécharger les diagnostics**) donnent l'état décodé, le RSSI,
-le mode d'envoi (proxy ESPHome ou BlueZ) et la dernière annonce, adresse masquée.
-
-## Installation
-
-### 1. L'ESP32 émetteur (ESPHome)
-1. Dans le tableau de bord ESPHome, créez un appareil à partir de
-   [`esphome/gilet-chauffant-ble.yaml`](esphome/gilet-chauffant-ble.yaml)
-   (secrets nécessaires : voir [`esphome/secrets.example.yaml`](esphome/secrets.example.yaml)).
-2. Flashez un ESP32 (classique, type `esp32dev`) et placez-le près de l'endroit où vous portez le gilet.
-3. Ajoutez l'appareil ESPHome dans Home Assistant (il est découvert automatiquement). L'action
-   `esphome.gilet_chauffant_ble_send_adv` doit alors apparaître dans *Outils de développement → Actions*.
-
-> Utilisez un ESP32 **dédié** : un proxy Bluetooth qui scanne en continu émet mal en parallèle.
-
-### 2. L'intégration
-**HACS (recommandé)** : dans HACS → **Intégrations**, recherchez **Gilet chauffant (HEATING VEST)**,
-ouvrez sa fiche, puis installez l'intégration. Redémarrez Home Assistant.
-
-**HACS (dépôt personnalisé)** : si l'intégration n'apparaît pas encore dans la recherche HACS, ou pour
-installer une version qui n'est pas encore publiée, allez dans HACS → ⋮ → *Dépôts personnalisés* →
-`https://github.com/Dujonkev/heating-vest`, catégorie **Intégration**, puis installez
-**Gilet chauffant (HEATING VEST)**.
-
-**Manuelle** : copiez `custom_components/heating_vest` dans `config/custom_components/` puis redémarrez.
-
-Ensuite : *Paramètres → Appareils et services → Ajouter une intégration → Gilet chauffant*
-(le gilet allumé est aussi découvert automatiquement). Le champ **Action ESPHome** vaut par défaut
-`esphome.gilet_chauffant_ble_send_adv` ; il est modifiable plus tard dans les options de l'intégration.
+Les icônes suivent l'état : flamme allumée ou éteinte, thermomètre selon le niveau, Bluetooth connecté ou non.
 
 ## 🎨 Carte prête à l'emploi
 
-Uniquement des cartes natives de Home Assistant : rien à installer. Tableau de bord →
-✏️ **Modifier** → **+ Ajouter une carte** → **Manuel**, puis colle le YAML ci-dessous
-(aussi dans [`examples/carte-dashboard.yaml`](examples/carte-dashboard.yaml)).
+Uniquement des cartes natives : **Tableau de bord → ✏️ Modifier → + Ajouter une carte → Manuel**, puis collez le YAML (aussi dans [`examples/carte-dashboard.yaml`](examples/carte-dashboard.yaml)).
 
 <details>
 <summary>Afficher le YAML de la carte</summary>
@@ -126,36 +138,59 @@ cards:
 
 </details>
 
-## 🤖 Blueprint : Niveau automatique selon la température
+## 🤖 Blueprints
 
-[![Importer le blueprint dans Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Fchauffe_auto.yaml)
+| Blueprint | Rôle | Import |
+| --- | --- | --- |
+| 🌡️ **Niveau automatique selon la température** | Quand tu allumes le gilet, il chauffe au bon niveau d'après la température extérieure, avec arrêt automatique | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Fchauffe_auto.yaml) |
+| 🛵 **Mode tournée (scooter)** | Chauffe dès que le scooter quitte la maison, s'éteint 2 min après son retour; niveau selon la température, rien au-dessus du seuil « Pas de chauffe » | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Ftournee_scooter.yaml) |
+| ⏰ **Préchauffage avant le départ** | Chauffe avant ton départ : début de service − durée du trajet (capteur Waze par exemple) − temps de préchauffage | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Fprechauffage.yaml) |
+| 🛡️ **Limite de chauffe par jour** | Coupe le gilet et te prévient au-delà de X heures de chauffe dans la journée | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Fsecurite.yaml) |
 
-Quand tu allumes le gilet, lance la chauffe au bon niveau d'après la température extérieure, avec arrêt automatique. Clique sur le bouton, puis **Paramètres → Automatisations
-et scènes → Blueprints → Niveau automatique selon la température** pour créer l'automatisation.
-Fichier : [`blueprints/automation/heating_vest/chauffe_auto.yaml`](blueprints/automation/heating_vest/chauffe_auto.yaml).
+Après l'import : **Paramètres → Automatisations et scènes → Blueprints**, puis créez l'automatisation.
 
-## 🛵 Blueprint : Mode tournée (scooter)
+## ⚙️ Comment ça marche
 
-[![Importer le blueprint dans Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Ftournee_scooter.yaml)
+Le gilet n'accepte **aucune connexion** Bluetooth : il **diffuse son état** dans ses annonces BLE (nom `ves…`) et **écoute les annonces** du téléphone. L'intégration fait pareil :
 
-Le gilet chauffe dès que le scooter quitte la maison et s'éteint 2 minutes après son retour.
-Le niveau suit la température extérieure, et rien ne chauffe au-dessus du seuil « Pas de chauffe ».
-Fichier : [`blueprints/automation/heating_vest/tournee_scooter.yaml`](blueprints/automation/heating_vest/tournee_scooter.yaml).
+```
+              annonces BLE (état)                          annonces BLE (commandes)
+  🔥 Gilet ──────────────────────▶ 🏠 Home Assistant ──▶ 📡 ESP32 ESPHome ──────────────────▶ 🔥 Gilet
+                                   (adaptateur ou proxy)
+```
 
-## ⏰ Blueprint : Préchauffage avant le départ
+- Chaque commande est répétée (jusqu'à 3 fois) tant que le gilet ne confirme pas le changement.
+- Sans confirmation, ou hors de portée, Home Assistant affiche une **erreur explicite** au lieu d'échouer en silence.
+- Les commandes rapprochées (« allumer » puis « niveau 3 ») sont envoyées **l'une après l'autre**.
+- Sans annonce pendant 90 s (gilet éteint ou trop loin), les entités deviennent **indisponibles**, puis reviennent dès la prochaine annonce.
 
-[![Importer le blueprint dans Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Fprechauffage.yaml)
+> [!NOTE]
+> Un repli « adaptateur Bluetooth local » (BlueZ) est utilisé si le champ *Action ESPHome* est vide, mais il est **déconseillé** : sur certains serveurs, il a déstabilisé la pile Bluetooth de Home Assistant.
 
-Le gilet chauffe quelques minutes avant ton départ : heure de début de service, moins la durée
-du trajet (ton capteur Waze par exemple), moins le temps de préchauffage.
+## 🩺 Dépannage
 
-## 🛡️ Blueprint : Limite de chauffe par jour
+<details>
+<summary>Le gilet ne réagit pas aux commandes</summary>
 
-[![Importer le blueprint dans Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Fsecurite.yaml)
+Vérifiez que l'action `esphome.gilet_chauffant_ble_send_adv` existe (**Outils de développement → Actions**), que l'ESP32 est en ligne et proche du gilet, et que c'est un ESP32 **dédié** (pas un proxy Bluetooth).
+</details>
 
-Coupe le gilet et te prévient au-delà de X heures de chauffe dans la journée.
+<details>
+<summary>Les entités sont indisponibles</summary>
 
-## Protocole (rétro-ingénierie)
+Le gilet n'a pas été entendu depuis 90 s : il est éteint, hors de portée, ou aucun adaptateur / proxy Bluetooth n'est assez proche. Regardez **Force du signal** et **Dernière annonce**.
+</details>
+
+<details>
+<summary>Télécharger les diagnostics</summary>
+
+**⋮ → Télécharger les diagnostics** sur l'intégration : état décodé, RSSI, mode d'envoi (proxy ESPHome ou BlueZ) et dernière annonce, adresse masquée. Joignez-les à une [issue](https://github.com/Dujonkev/heating-vest/issues).
+</details>
+
+## 🔬 Protocole et développement
+
+<details>
+<summary>Protocole (rétro-ingénierie)</summary>
 
 Commande diffusée par le téléphone (annonce brute `04 09 'TSE' 11 07` + 16 octets) : UUID 128 bits dont les octets (little-endian) sont :
 
@@ -174,54 +209,15 @@ Commande diffusée par le téléphone (annonce brute `04 09 'TSE' 11 07` + 16 oc
 ```
 EE BC 35 00 0A .. .. .. [restant u16 s][minuterie active][marche][..][niveau][température][..]
 ```
-
-## Développement
+</details>
 
 ```bash
 pip install -r requirements_test.txt
 pytest
 ```
 
-Les tests simulent les annonces du gilet et l'émetteur ESPHome ; ils sont lancés par GitHub Actions
-avec hassfest et la validation HACS.
+Les tests simulent les annonces du gilet et l'émetteur ESPHome; GitHub Actions les lance avec Ruff, hassfest et la validation HACS. Historique des versions : [CHANGELOG.md](CHANGELOG.md).
 
-## Nouveautés
+## 📄 Licence
 
-### 0.5.0
-
-- Capteur **Temps de chauffe aujourd'hui** (remis à zéro à minuit, conservé au redémarrage).
-- Blueprint **Mode tournée** : chauffe au départ du scooter, arrêt au retour.
-
-### 0.4.3
-
-- Icônes qui suivent l'état : flamme allumée/éteinte, thermomètre selon le niveau,
-  Bluetooth connecté ou non pour « À portée ».
-
-### 0.4.2
-
-- Le capteur « Dernière annonce » se souvient de sa valeur après un redémarrage de Home Assistant.
-- Carte de tableau de bord prête à l'emploi et blueprint « Niveau automatique selon la température ».
-
-### 0.4.1
-
-- Configuration : l'adresse MAC et l'action ESPHome sont vérifiées à la saisie
-  (plus d'intégration qui refuse de démarrer à cause d'une faute de frappe).
-- Messages d'erreur de l'émetteur ESPHome traduits.
-- Actions GitHub à jour.
-
-### 0.4.0
-
-- Capteur binaire **À portée** (toujours disponible).
-- Diagnostics téléchargeables.
-- Lint ruff dans la CI, release GitHub automatique sur tag `vX.Y.Z`, Dependabot.
-
-### 0.3.0
-- Les entités passent indisponibles quand le gilet n'émet plus (auparavant l'état restait figé).
-- Erreur affichée dans Home Assistant si le gilet est hors de portée ou ne confirme pas une commande.
-- Commandes envoyées une par une (plus de mélange entre deux commandes rapprochées).
-- Nouveaux capteurs de diagnostic : force du signal et dernière annonce.
-- `integration_type: device`, `strings.json`, CI (hassfest, HACS, tests).
-
-## Licence
-
-MIT
+Distribué sous licence [MIT](LICENSE).
