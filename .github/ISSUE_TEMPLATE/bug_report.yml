@@ -1,0 +1,63 @@
+name: Signaler un problème / Bug report
+description: Quelque chose ne fonctionne pas comme prévu dans Gilet chauffant (HEATING VEST).
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de prendre le temps de signaler ce problème. Vous pouvez écrire en français ou en anglais.
+        Thanks for reporting! French or English are both fine.
+  - type: textarea
+    id: description
+    attributes:
+      label: Que se passe-t-il ? / What happens?
+      description: Décrivez le problème et ce que vous attendiez à la place.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes pour reproduire / Steps to reproduce
+      placeholder: |
+        1. …
+        2. …
+  - type: input
+    id: integration_version
+    attributes:
+      label: Version de Gilet chauffant (HEATING VEST)
+      description: Visible dans HACS ou dans Paramètres → Appareils et services.
+      placeholder: "ex. 0.5.1"
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Version de Home Assistant
+      description: Paramètres → À propos.
+      placeholder: "ex. 2026.12.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Type d'installation / Installation type
+      options:
+        - Home Assistant OS
+        - Container (Docker)
+        - Supervised
+        - Core
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: >-
+        Paramètres → Appareils et services → Gilet chauffant (HEATING VEST) → ⋮ → Télécharger les diagnostics,
+        puis glissez le fichier ici. Les données sensibles sont masquées automatiquement.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Journaux / Logs
+      description: >-
+        Lignes du journal mentionnant `heating_vest` (Paramètres → Système → Journaux).
+        Pour plus de détails, ajoutez `custom_components.heating_vest: debug` sous `logger:`.
+      render: text

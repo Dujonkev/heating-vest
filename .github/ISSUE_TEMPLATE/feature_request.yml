@@ -1,0 +1,20 @@
+name: Proposer une idée / Feature request
+description: Une fonctionnalité qui rendrait Gilet chauffant (HEATING VEST) plus utile.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Quel besoin ? / What do you need?
+      description: Décrivez ce que vous voulez faire et pourquoi.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Solution envisagée / Proposed solution
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexte / Additional context
+      description: Captures d'écran, appareil concerné, exemple d'automatisation…
