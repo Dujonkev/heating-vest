@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/Dujonkev/heating-vest/releases/latest"><img src="https://img.shields.io/github/v/release/Dujonkev/heating-vest?label=version" alt="Dernière version"></a>
-  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-par%20défaut-41BDF5.svg" alt="Disponible dans HACS"></a>
+  <img src="https://img.shields.io/badge/Marketplace-officiel-41BDF5.svg" alt="Dans le Marketplace officiel">
   <img src="https://img.shields.io/badge/Home%20Assistant-2024.12%2B-blue.svg" alt="Home Assistant 2024.12+">
   <a href="https://github.com/Dujonkev/heating-vest/actions/workflows/validate.yaml"><img src="https://github.com/Dujonkev/heating-vest/actions/workflows/validate.yaml/badge.svg" alt="Validation"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Dujonkev/heating-vest" alt="Licence MIT"></a>
@@ -54,16 +54,14 @@ Intégration **100 % locale** pour les gilets chauffants Bluetooth pilotés par 
 
 ### 2. Installer l'intégration
 
-L'intégration est disponible **directement dans HACS** :
+L'intégration est disponible **directement dans le Marketplace** :
 
-[![Ouvrir dans HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Dujonkev&repository=heating-vest&category=integration)
-
-Recherchez **Gilet chauffant (HEATING VEST)** dans HACS, installez-le, puis redémarrez Home Assistant.
+Recherchez **Gilet chauffant (HEATING VEST)** dans **Paramètres → Marketplace**, installez-le, puis redémarrez Home Assistant.
 
 <details>
 <summary>Autres méthodes</summary>
 
-- **Dépôt personnalisé HACS** (pour une version pas encore publiée) : HACS → ⋮ → Dépôts personnalisés → `https://github.com/Dujonkev/heating-vest`, catégorie **Intégration**.
+- **Par lien** (pour une version pas encore publiée) : **Paramètres → Marketplace → Ajouter grâce à un lien** → collez `https://github.com/Dujonkev/heating-vest` → **Ajouter**.
 - **Manuelle** : copiez `custom_components/heating_vest` dans `config/custom_components/` puis redémarrez.
 </details>
 
