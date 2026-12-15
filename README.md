@@ -22,6 +22,9 @@ Intégration **100 % locale** pour les gilets chauffants Bluetooth pilotés par 
 > [!WARNING]
 > Projet expérimental, non affilié au fabricant. C'est un appareil chauffant : utilisez-le avec prudence et à vos risques. Le blueprint [Limite de chauffe par jour](#-blueprints) est conseillé.
 
+
+<p align="center"><img src="docs/apercu.png" alt="Aperçu" width="900"></p>
+
 ## Sommaire
 
 - [Ce qu'il faut](#-ce-quil-faut)
