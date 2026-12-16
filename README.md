@@ -32,7 +32,7 @@ Intégration **100 % locale** pour les gilets chauffants Bluetooth pilotés par 
 - [Entités](#-entités)
 - [Carte prête à l'emploi](#-carte-prête-à-lemploi)
 - [Blueprints](#-blueprints)
-- [Comment ça marche](#-comment-ça-marche)
+- [Comment ça marche](#️-comment-ça-marche)
 - [Dépannage](#-dépannage)
 - [Protocole et développement](#-protocole-et-développement)
 
