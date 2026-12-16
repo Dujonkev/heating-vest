@@ -1,0 +1,65 @@
+blueprint:
+  name: Gilet chauffant – Gilet perdu pendant la chauffe
+  description: >-
+    Prévient quand le gilet n'est plus à portée alors qu'il est censé chauffer :
+    batterie vide, gilet éteint à la main ou trop loin de l'ESP32. Le chauffage
+    est coupé côté Home Assistant pour repartir d'un état propre.
+  domain: automation
+  author: Dujonkev
+  source_url: https://github.com/Dujonkev/heating-vest/blob/main/blueprints/automation/heating_vest/hors_de_portee.yaml
+  homeassistant:
+    min_version: 2024.12.0
+  input:
+    in_range:
+      name: Capteur « À portée » du gilet
+      selector:
+        entity:
+          filter:
+            - integration: heating_vest
+              domain: binary_sensor
+    heating:
+      name: Interrupteur « Chauffage »
+      selector:
+        entity:
+          filter:
+            - integration: heating_vest
+              domain: switch
+    delay:
+      name: Prévenir après
+      default:
+        minutes: 3
+      selector:
+        duration: {}
+    notify_device:
+      name: Téléphone à prévenir
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+
+triggers:
+  - trigger: state
+    entity_id: !input in_range
+    from: "on"
+    to: "off"
+    for: !input delay
+
+conditions:
+  - condition: state
+    entity_id: !input heating
+    state: "on"
+
+actions:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: 🔥 Gilet chauffant injoignable
+    message: >-
+      Le gilet ne répond plus alors qu'il chauffait : batterie vide, gilet éteint
+      ou trop loin de l'émetteur ?
+  - action: switch.turn_off
+    continue_on_error: true
+    target:
+      entity_id: !input heating
+
+mode: single

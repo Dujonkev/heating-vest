@@ -1,0 +1,38 @@
+# Carte « Gilet chauffant – téléphone » : grosses tuiles faciles à toucher, même avec des gants.
+# Cartes natives de Home Assistant uniquement. Tableau de bord → ✏️ Modifier → + Ajouter une carte → Manuel.
+# Les entités portent les noms par défaut (appareil « Gilet chauffant ») : adapte-les si tu l'as renommé.
+type: vertical-stack
+cards:
+  - type: tile
+    entity: switch.gilet_chauffant_chauffage
+    name: Chauffage
+    icon: mdi:heat-wave
+    color: deep-orange
+    vertical: true
+    state_content: [state, last_changed]
+    tap_action:
+      action: toggle
+  - type: tile
+    entity: select.gilet_chauffant_niveau
+    name: Niveau (1 = 40 °C · 2 = 50 °C · 3 = 60 °C)
+    icon: mdi:thermometer
+    color: orange
+    features_position: bottom
+    features:
+      - type: select-options
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+      - type: tile
+        entity: binary_sensor.gilet_chauffant_a_portee
+        name: À portée
+      - type: tile
+        entity: sensor.gilet_chauffant_temps_restant
+        name: Temps restant
+      - type: tile
+        entity: sensor.gilet_chauffant_temps_de_chauffe_aujourd_hui
+        name: Chauffe aujourd'hui
+      - type: tile
+        entity: number.gilet_chauffant_minuterie
+        name: Minuterie

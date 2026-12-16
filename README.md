@@ -139,6 +139,8 @@ cards:
 
 </details>
 
+**Version téléphone** : grosses tuiles faciles à toucher, même avec des gants (chauffage, niveau 1-2-3, portée, temps restant). YAML : [`examples/carte-telephone.yaml`](examples/carte-telephone.yaml).
+
 ## 🤖 Blueprints
 
 | Blueprint | Rôle | Import |
@@ -147,6 +149,7 @@ cards:
 | 🛵 **Mode tournée (scooter)** | Chauffe dès que le scooter quitte la maison, s'éteint 2 min après son retour; niveau selon la température, rien au-dessus du seuil « Pas de chauffe » | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Ftournee_scooter.yaml) |
 | ⏰ **Préchauffage avant le départ** | Chauffe avant ton départ : début de service − durée du trajet (capteur Waze par exemple) − temps de préchauffage | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Fprechauffage.yaml) |
 | 🛡️ **Limite de chauffe par jour** | Coupe le gilet et te prévient au-delà de X heures de chauffe dans la journée | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Fsecurite.yaml) |
+| 📵 **Gilet perdu pendant la chauffe** | Prévient (et coupe le chauffage côté Home Assistant) quand le gilet n'est plus à portée alors qu'il chauffait : batterie vide, gilet éteint, trop loin | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Fhors_de_portee.yaml) |
 
 Après l'import : **Paramètres → Automatisations et scènes → Blueprints**, puis créez l'automatisation.
 
