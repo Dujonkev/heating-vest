@@ -24,7 +24,20 @@ jobs:
             exit 1
           fi
 
+      - name: Lire les notes de la version dans CHANGELOG.md
+        id: notes
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          # Section « ## X.Y.Z » (avec ou sans titre), jusqu'à la version suivante.
+          awk -v v="$VERSION" '/^## /{ok=($2==v); next} ok' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Version $VERSION absente de CHANGELOG.md : notes automatiques de GitHub."
+          fi
+
       - name: Créer la release
         uses: softprops/action-gh-release@v3
         with:
-          generate_release_notes: true
+          body_path: ${{ steps.notes.outputs.found == 'true' && format('{0}/notes.md', runner.temp) || '' }}
+          generate_release_notes: ${{ steps.notes.outputs.found != 'true' }}
