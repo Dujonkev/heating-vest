@@ -15,10 +15,18 @@
         "data": {
           "esphome_action": "ESPHome transmit action"
         }
+      },
+      "reconfigure": {
+        "title": "Replace the vest",
+        "description": "Enter the Bluetooth address of the new vest. Entities and automations are kept.",
+        "data": {
+          "address": "MAC address"
+        }
       }
     },
     "abort": {
-      "already_configured": "This vest is already configured."
+      "already_configured": "This vest is already configured.",
+      "reconfigure_successful": "The settings have been updated."
     },
     "error": {
       "invalid_address": "Invalid MAC address (format AA:BB:CC:DD:EE:FF).",

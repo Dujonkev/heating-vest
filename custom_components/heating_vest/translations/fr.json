@@ -15,10 +15,18 @@
         "data": {
           "esphome_action": "Action ESPHome d'émission"
         }
+      },
+      "reconfigure": {
+        "title": "Remplacer le gilet",
+        "description": "Indiquez l'adresse Bluetooth du nouveau gilet. Les entités et les automatisations sont conservées.",
+        "data": {
+          "address": "Adresse MAC"
+        }
       }
     },
     "abort": {
-      "already_configured": "Ce gilet est déjà configuré."
+      "already_configured": "Ce gilet est déjà configuré.",
+      "reconfigure_successful": "Les réglages ont été mis à jour."
     },
     "error": {
       "invalid_address": "Adresse MAC invalide (format AA:BB:CC:DD:EE:FF).",

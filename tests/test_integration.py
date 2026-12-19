@@ -5,9 +5,11 @@ from datetime import timedelta, UTC
 from unittest.mock import patch
 
 import pytest
+from homeassistant.config_entries import SOURCE_RECONFIGURE
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -222,3 +224,30 @@ async def test_heating_time_today(hass: HomeAssistant, setup, freezer) -> None:
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     assert float(hass.states.get(heat).state) == pytest.approx(before, abs=0.1)
+
+
+async def test_reconfigure_moves_entities_to_new_vest(hass: HomeAssistant, setup) -> None:
+    entry, *_ = setup
+    registry = er.async_get(hass)
+    before = {e.entity_id for e in er.async_entries_for_config_entry(registry, entry.entry_id)}
+    new = "AA:BB:CC:DD:EE:01"
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"address": "pas une adresse"}
+    )
+    assert result["errors"] == {"address": "invalid_address"}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"address": "aa-bb-cc-dd-ee-01"}
+    )
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.unique_id == entry.data["address"] == new
+    assert entry.runtime_data.address == new
+    entities = er.async_entries_for_config_entry(registry, entry.entry_id)
+    assert {e.entity_id for e in entities} == before
+    assert all(e.unique_id.startswith(new) for e in entities)
+    assert len(dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)) == 1

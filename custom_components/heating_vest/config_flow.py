@@ -15,7 +15,9 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlow,
 )
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
 from .const import CONF_ADDRESS, CONF_SERVICE, DEFAULT_SERVICE, DOMAIN
 
@@ -32,6 +34,25 @@ def _action_error(action: str) -> str | None:
 
 def _service_schema(default: str) -> dict:
     return {vol.Optional(CONF_SERVICE, default=default): str}
+
+
+@callback
+def _move_registry(hass: HomeAssistant, entry: ConfigEntry, old: str, new: str) -> None:
+    """Rattache l'appareil et les entités à la nouvelle adresse (noms et historique gardés)."""
+    devices = dr.async_get(hass)
+    for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
+        if (DOMAIN, old) in device.identifiers:
+            devices.async_update_device(
+                device.id,
+                new_identifiers={(DOMAIN, new)},
+                new_connections={(dr.CONNECTION_BLUETOOTH, new)},
+            )
+    entities = er.async_get(hass)
+    for entity in er.async_entries_for_config_entry(entities, entry.entry_id):
+        if entity.unique_id.startswith(f"{old}_"):
+            entities.async_update_entity(
+                entity.entity_id, new_unique_id=new + entity.unique_id.removeprefix(old)
+            )
 
 
 class VestConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -106,6 +127,32 @@ class VestConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {vol.Required(CONF_ADDRESS, default=default): str, **_service_schema(action)}
             ),
+            errors=errors,
+        )
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Remplacer le gilet ou corriger son adresse, sans perdre ses entités."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        address = entry.data[CONF_ADDRESS]
+        if user_input is not None:
+            address = user_input[CONF_ADDRESS].strip().upper().replace("-", ":")
+            if not _MAC.match(address):
+                errors[CONF_ADDRESS] = "invalid_address"
+            else:
+                await self.async_set_unique_id(address)
+                self._abort_if_unique_id_configured()
+                _move_registry(self.hass, entry, entry.data[CONF_ADDRESS], address)
+                listening = bool(entry.update_listeners)
+                self.hass.config_entries.async_update_entry(
+                    entry, unique_id=address, data={**entry.data, CONF_ADDRESS: address}
+                )
+                if not listening:  # entrée en erreur : personne n'écoute la mise à jour
+                    self.hass.config_entries.async_schedule_reload(entry.entry_id)
+                return self.async_abort(reason="reconfigure_successful")
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=vol.Schema({vol.Required(CONF_ADDRESS, default=address): str}),
             errors=errors,
         )
 

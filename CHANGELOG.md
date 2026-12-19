@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 0.6.0
+
+- **Reconfigurer** : change l'adresse Bluetooth (gilet remplacé) sans perdre les entités, l'historique ni les automatisations.
+
 ## 0.5.1
 
 - Nouveaux blueprints **Préchauffage avant le départ** et **Limite de chauffe par jour**.
