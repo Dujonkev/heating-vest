@@ -3,10 +3,11 @@
 Le gilet n'accepte pas de connexion : l'appli diffuse un UUID 128 bits
 contenant [MAC du gilet][valeur][commande][séquence][01 00][ef bc].
 """
+
 import asyncio
 import logging
 
-from dbus_fast import BusType, Message, MessageType, Variant
+from dbus_fast import BusType, Message, MessageType
 from dbus_fast.aio import MessageBus
 from dbus_fast.service import PropertyAccess, ServiceInterface, dbus_property, method
 
@@ -52,6 +53,7 @@ class VestAdvertiser:
         self._bus: MessageBus | None = None
         self._lock = asyncio.Lock()
         self._counter = 0
+        self._closed = False
 
     async def _get_bus(self) -> MessageBus:
         if self._bus is None or not self._bus.connected:
@@ -75,8 +77,19 @@ class VestAdvertiser:
             if "org.bluez.LEAdvertisingManager1" in ifaces
         )
 
+    def _disconnect_bus(self) -> None:
+        if self._bus is not None:
+            try:
+                self._bus.disconnect()
+            except Exception as err:
+                _LOGGER.debug("Erreur lors de la déconnexion D-Bus : %s", err)
+            finally:
+                self._bus = None
+
     async def send(self, service_uuid: str, duration: float = 2.5) -> None:
         async with self._lock:
+            if self._closed:
+                raise RuntimeError("Émetteur BlueZ fermé")
             bus = await self._get_bus()
             adapters = await self._adapters(bus)
             if not adapters:
@@ -107,22 +120,34 @@ class VestAdvertiser:
                 await asyncio.sleep(duration)
             finally:
                 for adapter in registered:
-                    await bus.call(
-                        Message(
-                            destination="org.bluez",
-                            path=adapter,
-                            interface="org.bluez.LEAdvertisingManager1",
-                            member="UnregisterAdvertisement",
-                            signature="o",
-                            body=[path],
+                    try:
+                        await bus.call(
+                            Message(
+                                destination="org.bluez",
+                                path=adapter,
+                                interface="org.bluez.LEAdvertisingManager1",
+                                member="UnregisterAdvertisement",
+                                signature="o",
+                                body=[path],
+                            )
                         )
-                    )
-                bus.unexport(path, adv)
+                    except Exception as err:
+                        _LOGGER.debug("Erreur lors de la désinscription de %s : %s", adapter, err)
+                try:
+                    bus.unexport(path, adv)
+                except Exception as err:
+                    _LOGGER.debug("Erreur lors du retrait D-Bus de %s : %s", path, err)
+                if self._closed:
+                    self._disconnect_bus()
+
+    async def async_close(self) -> None:
+        """Ferme proprement le bus D-Bus après toute émission en cours."""
+        self._closed = True
+        async with self._lock:
+            self._disconnect_bus()
 
     def close(self) -> None:
-        if self._bus is not None:
-            self._bus.disconnect()
-            self._bus = None
-
-
-_ = Variant  # garde l'import disponible pour les options éventuelles
+        """Demande la fermeture du bus D-Bus sans interrompre une émission en cours."""
+        self._closed = True
+        if not self._lock.locked():
+            self._disconnect_bus()

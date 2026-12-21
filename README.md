@@ -71,21 +71,26 @@ Allumez le gilet : il est **découvert automatiquement**. Sinon :
 
 [![Ajouter l'intégration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=heating_vest)
 
-Le champ **Action ESPHome** vaut par défaut `esphome.gilet_chauffant_ble_send_adv`; il reste modifiable dans les options. L'adresse MAC et l'action sont vérifiées à la saisie.
+Le champ **Action ESPHome** vaut par défaut `esphome.gilet_chauffant_ble_send_adv`; il reste modifiable dans les options (avec la capacité de votre batterie externe en Wh) ou via **Reconfigurer**. Un nom personnalisé peut être défini à l'ajout pour gérer plusieurs gilets. L'adresse MAC et l'action sont vérifiées à la saisie.
 
 ## 🧩 Entités
 
 | Entité | Rôle |
 |---|---|
+| `climate` **Thermostat** | Contrôle natif (Off / Chauffe, 40/50/60 °C, préréglages Bas / Moyen / Fort) compatible carte Thermostat, Assist et HomeKit |
 | `switch` **Chauffage** | Marche / arrêt |
 | `select` **Niveau** | 1 (40 °C), 2 (50 °C), 3 (60 °C) |
 | `number` **Minuterie** | Arrêt automatique (0–120 min) |
+| `button` **Boost (60 °C / 15 min)** | Préchauffage rapide en 1 clic (niveau 3 pendant 15 min) |
+| `button` **Réinitialiser la batterie** *(config)* | Remet la batterie estimée à 100 % après recharge de la power bank |
 | `sensor` **Température de consigne** | Consigne actuelle |
 | `sensor` **Temps restant** | Temps restant de la minuterie |
 | `sensor` **Temps de chauffe aujourd'hui** | Minutes de chauffe depuis minuit (historique jour par jour dans les statistiques) |
+| `sensor` **Batterie estimée** | Autonomie restante estimée (%) selon la capacité Wh configurée et la puissance par niveau |
 | `binary_sensor` **À portée** *(diagnostic)* | Allumé tant que le gilet est entendu; toujours disponible, idéal pour une automatisation « gilet hors de portée » |
 | `sensor` **Force du signal** *(diagnostic)* | RSSI de la dernière annonce (dBm), rafraîchi toutes les 30 s |
 | `sensor` **Dernière annonce** *(diagnostic)* | Heure de la dernière annonce reçue (reste visible hors de portée) |
+| `sensor` **Statut dernière commande** *(diagnostic)* | Résultat de la dernière commande (`ok`, `out_of_range`, `timeout`, `error`) |
 
 Les icônes suivent l'état : flamme allumée ou éteinte, thermomètre selon le niveau, Bluetooth connecté ou non.
 
@@ -149,7 +154,7 @@ cards:
 | 🛵 **Mode tournée (scooter)** | Chauffe dès que le scooter quitte la maison, s'éteint 2 min après son retour; niveau selon la température, rien au-dessus du seuil « Pas de chauffe » | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Ftournee_scooter.yaml) |
 | ⏰ **Préchauffage avant le départ** | Chauffe avant ton départ : début de service − durée du trajet (capteur Waze par exemple) − temps de préchauffage | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Fprechauffage.yaml) |
 | 🛡️ **Limite de chauffe par jour** | Coupe le gilet et te prévient au-delà de X heures de chauffe dans la journée | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Fsecurite.yaml) |
-| 📵 **Gilet perdu pendant la chauffe** | Prévient (et coupe le chauffage côté Home Assistant) quand le gilet n'est plus à portée alors qu'il chauffait : batterie vide, gilet éteint, trop loin | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Fhors_de_portee.yaml) |
+| 📵 **Gilet perdu pendant la chauffe** | Prévient quand le gilet devient injoignable alors qu'il chauffait (batterie vide, éteint ou hors de portée), avec arrêt automatique optionnel au retour | [![Importer](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDujonkev%2Fheating-vest%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fheating_vest%2Fhors_de_portee.yaml) |
 
 Après l'import : **Paramètres → Automatisations et scènes → Blueprints**, puis créez l'automatisation.
 
@@ -163,8 +168,9 @@ Le gilet n'accepte **aucune connexion** Bluetooth : il **diffuse son état** dan
                                    (adaptateur ou proxy)
 ```
 
-- Chaque commande est répétée (jusqu'à 3 fois) tant que le gilet ne confirme pas le changement.
-- Sans confirmation, ou hors de portée, Home Assistant affiche une **erreur explicite** au lieu d'échouer en silence.
+- Chaque commande est répétée (jusqu'à 3 fois) avec confirmation événementielle instantanée dès réception de l'annonce du gilet.
+- Sans confirmation, ou hors de portée, Home Assistant affiche une **erreur explicite** (et met à jour le capteur **Statut dernière commande**) au lieu d'échouer en silence.
+- Si l'action ESPHome configurée disparaît (ESP32 hors ligne ou renommé), une alerte **Réparations** (Repairs) est créée automatiquement et effacée dès son retour.
 - Les commandes rapprochées (« allumer » puis « niveau 3 ») sont envoyées **l'une après l'autre**.
 - Sans annonce pendant 90 s (gilet éteint ou trop loin), les entités deviennent **indisponibles**, puis reviennent dès la prochaine annonce.
 

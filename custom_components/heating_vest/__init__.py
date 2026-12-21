@@ -1,21 +1,45 @@
 """Intégration Home Assistant pour gilet chauffant Bluetooth (appli HEATING VEST)."""
+
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_ADDRESS, CONF_SERVICE, DEFAULT_SERVICE
+from .const import (
+    CONF_ADDRESS,
+    CONF_BATTERY_CAPACITY,
+    CONF_SERVICE,
+    DEFAULT_BATTERY_CAPACITY_WH,
+    DEFAULT_SERVICE,
+)
 from .coordinator import VestCoordinator
+from .repairs import async_delete_esphome_action_issue
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
+PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.CLIMATE,
+    Platform.NUMBER,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.SWITCH,
+]
 
 type VestConfigEntry = ConfigEntry[VestCoordinator]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: VestConfigEntry) -> bool:
     action = entry.options.get(CONF_SERVICE, entry.data.get(CONF_SERVICE, DEFAULT_SERVICE))
-    coordinator = VestCoordinator(hass, entry.data[CONF_ADDRESS], action.strip() or None)
+    battery_capacity = float(entry.options.get(CONF_BATTERY_CAPACITY, DEFAULT_BATTERY_CAPACITY_WH))
+    coordinator = VestCoordinator(
+        hass,
+        entry.data[CONF_ADDRESS],
+        action.strip() or None,
+        name=entry.title,
+        entry_id=entry.entry_id,
+        battery_capacity_wh=battery_capacity,
+    )
     coordinator.async_start()
     entry.runtime_data = coordinator
     entry.async_on_unload(coordinator.async_stop)
@@ -30,3 +54,8 @@ async def _async_reload(hass: HomeAssistant, entry: VestConfigEntry) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: VestConfigEntry) -> bool:
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: VestConfigEntry) -> None:
+    """Nettoie les alertes Repair lorsque l'entrée est supprimée."""
+    async_delete_esphome_action_issue(hass, entry.entry_id)

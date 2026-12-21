@@ -3,30 +3,22 @@
 Par défaut via une action ESPHome (ESP32 dédié, voir esphome/gilet-chauffant-ble.yaml).
 Si aucune action n'est configurée, repli sur l'adaptateur BlueZ local (expérimental).
 """
-from __future__ import annotations
 
-import struct
-import uuid
+from __future__ import annotations
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import ADV_DURATION_MS, DOMAIN
+from .helpers import build_adv_data, build_payload, payload_to_uuid
 
-
-def build_payload(address: str, value: int, cmd: int, seq: int) -> bytes:
-    """Octets little-endian de l'UUID de commande."""
-    mac_le = bytes.fromhex(address.replace(":", ""))[::-1]
-    return mac_le + struct.pack("<HHHH", value & 0xFFFF, cmd, seq & 0xFFFF, 1) + b"\xef\xbc"
-
-
-def build_adv_data(payload: bytes) -> bytes:
-    """Annonce brute identique à celle de l'appli : nom « TSE » + liste d'UUID 128 bits."""
-    return bytes([0x04, 0x09]) + b"TSE" + bytes([0x11, 0x07]) + payload
-
-
-def payload_to_uuid(payload: bytes) -> str:
-    return str(uuid.UUID(bytes=payload[::-1]))
+__all__ = [
+    "BluezTransport",
+    "EsphomeTransport",
+    "build_adv_data",
+    "build_payload",
+    "payload_to_uuid",
+]
 
 
 class EsphomeTransport:
@@ -44,12 +36,17 @@ class EsphomeTransport:
         self.domain = domain
         self.service = service
 
+    @property
+    def action(self) -> str:
+        """Action complète au format domaine.service."""
+        return f"{self.domain}.{self.service}"
+
     async def send(self, payload: bytes) -> None:
         if not self.hass.services.has_service(self.domain, self.service):
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="action_missing",
-                translation_placeholders={"action": f"{self.domain}.{self.service}"},
+                translation_placeholders={"action": self.action},
             )
         await self.hass.services.async_call(
             self.domain,

@@ -25,7 +25,7 @@ api:
     - action: send_adv
       variables:
         data: string        # annonce brute en hexadécimal (31 octets max)
-        duration_ms: int    # durée de diffusion
+        duration_ms: int    # durée de diffusion (bornée entre 100 et 5000 ms)
       then:
         - script.stop: adv_script
         - script.execute:
@@ -53,30 +53,65 @@ script:
       data: string
       duration_ms: int
     then:
-      - lambda: |-
-          std::vector<uint8_t> raw;
-          for (size_t i = 0; i + 1 < data.size() && raw.size() < 31; i += 2) {
-            raw.push_back((uint8_t) strtol(data.substr(i, 2).c_str(), nullptr, 16));
-          }
-          if (raw.empty()) {
-            ESP_LOGW("gilet", "Annonce vide, ignorée");
-            return;
-          }
-          static esp_ble_adv_params_t params = {};
-          params.adv_int_min = 0x20;  // 20 ms
-          params.adv_int_max = 0x30;  // 30 ms
-          params.adv_type = ADV_TYPE_NONCONN_IND;
-          params.own_addr_type = BLE_ADDR_TYPE_PUBLIC;
-          params.channel_map = ADV_CHNL_ALL;
-          params.adv_filter_policy = ADV_FILTER_ALLOW_SCAN_ANY_CON_ANY;
-          esp_ble_gap_stop_advertising();
-          esp_ble_gap_config_adv_data_raw(raw.data(), raw.size());
-          esp_ble_gap_start_advertising(&params);
-          ESP_LOGI("gilet", "Diffusion de %u octets : %s", (unsigned) raw.size(), data.c_str());
-      - delay: !lambda return duration_ms;
-      - lambda: |-
-          esp_ble_gap_stop_advertising();
-          ESP_LOGD("gilet", "Fin de diffusion");
+      - if:
+          condition:
+            lambda: |-
+              if (data.empty() || (data.size() % 2) != 0 || data.size() > 62) {
+                ESP_LOGW("gilet", "Annonce invalide (longueur %u), ignorée", (unsigned) data.size());
+                return false;
+              }
+              for (char c : data) {
+                bool ok = (c >= '0' && c <= '9')
+                       || (c >= 'a' && c <= 'f')
+                       || (c >= 'A' && c <= 'F');
+                if (!ok) {
+                  ESP_LOGW("gilet", "Annonce invalide (caractère non hexadécimal), ignorée");
+                  return false;
+                }
+              }
+              return true;
+          then:
+            - lambda: |-
+                esp_ble_gap_stop_advertising();
+            - delay: 20ms
+            - lambda: |-
+                auto hex_val = [](char c) -> uint8_t {
+                  if (c >= '0' && c <= '9') return c - '0';
+                  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+                  return c - 'A' + 10;
+                };
+                std::vector<uint8_t> raw;
+                raw.reserve(data.size() / 2);
+                for (size_t i = 0; i < data.size(); i += 2) {
+                  raw.push_back((hex_val(data[i]) << 4) | hex_val(data[i + 1]));
+                }
+                esp_err_t err = esp_ble_gap_config_adv_data_raw(raw.data(), raw.size());
+                if (err != ESP_OK) {
+                  ESP_LOGW("gilet", "Erreur config annonce brute : %d", err);
+                }
+            - delay: 20ms
+            - lambda: |-
+                static esp_ble_adv_params_t params = {};
+                params.adv_int_min = 0x20;  // 20 ms
+                params.adv_int_max = 0x30;  // 30 ms
+                params.adv_type = ADV_TYPE_NONCONN_IND;
+                params.own_addr_type = BLE_ADDR_TYPE_PUBLIC;
+                params.channel_map = ADV_CHNL_ALL;
+                params.adv_filter_policy = ADV_FILTER_ALLOW_SCAN_ANY_CON_ANY;
+                esp_err_t err = esp_ble_gap_start_advertising(&params);
+                if (err != ESP_OK) {
+                  ESP_LOGW("gilet", "Erreur démarrage annonce : %d", err);
+                } else {
+                  ESP_LOGI("gilet", "Diffusion de %u octets : %s", (unsigned) (data.size() / 2), data.c_str());
+                }
+            - delay: !lambda |-
+                int ms = duration_ms;
+                if (ms < 100) ms = 100;
+                if (ms > 5000) ms = 5000;
+                return (uint32_t) ms;
+            - lambda: |-
+                esp_ble_gap_stop_advertising();
+                ESP_LOGD("gilet", "Fin de diffusion");
 
 sensor:
   - platform: wifi_signal

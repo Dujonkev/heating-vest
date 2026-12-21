@@ -1,111 +1,112 @@
 """État et commandes du gilet chauffant."""
+
 from __future__ import annotations
 
 import asyncio
 import logging
 import random
 import time
-import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Any
 
 from homeassistant.components import bluetooth
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    BOOST_LEVEL,
+    BOOST_MINUTES,
     CMD_POWER,
+    CMD_STATUS_ERROR,
+    CMD_STATUS_OK,
+    CMD_STATUS_OUT_OF_RANGE,
+    CMD_STATUS_TIMEOUT,
     CMD_TEMP,
     CMD_TIMER,
     COMMAND_ATTEMPTS,
     CONFIRM_CHECKS,
     CONFIRM_INTERVAL,
+    DEFAULT_BATTERY_CAPACITY_WH,
+    DEFAULT_HEATING_WATTS,
     DIAGNOSTIC_INTERVAL,
     DOMAIN,
+    LEVEL_POWER_WATTS,
     LEVEL_TEMPS,
     POWER_OFF,
     POWER_ON,
-    STATUS_PREFIX,
     UNAVAILABLE_AFTER,
 )
+from .helpers import (
+    VestState,
+    compute_battery_percent,
+    default_vest_name,
+    estimate_energy_wh,
+    is_timer_confirmed,
+    parse_status_data,
+    state_from_status,
+    status_from_raw,
+)
+from .repairs import async_check_esphome_action_issue, async_delete_esphome_action_issue
 from .transport import BluezTransport, EsphomeTransport, build_payload
 
 _LOGGER = logging.getLogger(__name__)
 
+# Ré-exports conservés pour compatibilité ascendante
+_status_from_raw = status_from_raw
 
-@dataclass
-class VestState:
-    power: bool = False
-    level: int = 0
-    temperature: int = 0
-    timer_active: bool = False
-    timer_remaining: int = 0  # secondes
-
-
-def _status_from_raw(raw: bytes | None) -> bytes | None:
-    """Cherche la liste d'UUID 128 bits (type 0x06/0x07) dans l'annonce brute."""
-    if not raw:
-        return None
-    i = 0
-    while i + 1 < len(raw):
-        length = raw[i]
-        if length == 0:
-            break
-        ad_type = raw[i + 1]
-        data = raw[i + 2 : i + 1 + length]
-        if ad_type in (0x06, 0x07):
-            for j in range(0, len(data) - 15, 16):
-                chunk = data[j : j + 16]
-                if chunk.startswith(STATUS_PREFIX):
-                    return chunk
-        i += 1 + length
-    return None
+__all__ = [
+    "VestCoordinator",
+    "VestState",
+    "_status_from_raw",
+    "parse_status",
+    "state_from_status",
+]
 
 
 def parse_status(service_info: bluetooth.BluetoothServiceInfoBleak) -> bytes | None:
-    status = _status_from_raw(getattr(service_info, "raw", None))
-    if status is not None:
-        return status
-    # Repli : HA cumule les UUID, on prend le dernier qui correspond
-    for value in reversed(service_info.service_uuids):
-        try:
-            le = uuid.UUID(value).bytes[::-1]
-        except ValueError:
-            continue
-        if le.startswith(STATUS_PREFIX):
-            return le
-    return None
-
-
-def state_from_status(status: bytes) -> VestState:
-    """Décode les 16 octets d'état diffusés par le gilet."""
-    timer_active = status[10] == 1
-    return VestState(
-        power=status[11] == 1,
-        level=status[13],
-        temperature=status[14],
-        timer_active=timer_active,
-        timer_remaining=int.from_bytes(status[8:10], "little") if timer_active else 0,
+    """Extrait les 16 octets d'état depuis un BluetoothServiceInfoBleak."""
+    return parse_status_data(
+        getattr(service_info, "raw", None),
+        getattr(service_info, "service_uuids", ()),
     )
 
 
 class VestCoordinator:
     """Écoute les annonces du gilet et lui envoie des commandes."""
 
-    def __init__(self, hass: HomeAssistant, address: str, action: str | None) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        address: str,
+        action: str | None,
+        *,
+        name: str | None = None,
+        entry_id: str | None = None,
+        battery_capacity_wh: float = DEFAULT_BATTERY_CAPACITY_WH,
+    ) -> None:
         self.hass = hass
         self.address = address.upper()
+        self.name = (name or "").strip() or default_vest_name(self.address)
+        self.entry_id = entry_id
+        self._action = action
         self.state = VestState()
-        self.last_seen: float = 0  # time.monotonic() de la dernière annonce
+        self.last_seen: float = 0.0  # time.monotonic() de la dernière annonce
         self.last_seen_at: datetime | None = None
         self.rssi: int | None = None
+        self.last_command_status: str | None = None
+        self.battery_capacity_wh: float = float(battery_capacity_wh)
+        self._battery_used_wh: float = 0.0
+        self._battery_last_ts: datetime | None = None
+        self._battery_restored: bool = False
         self._was_available = False
         self._seq = random.randint(0x100, 0x7FFF)
         self._transport = EsphomeTransport(hass, action) if action else BluezTransport()
         self._command_lock = asyncio.Lock()
+        self._state_event = asyncio.Event()
         self._listeners: list[Callable[[], None]] = []
         self._diag_listeners: list[Callable[[], None]] = []
         self._unsubs: list[CALLBACK_TYPE] = []
@@ -113,6 +114,36 @@ class VestCoordinator:
     @property
     def available(self) -> bool:
         return self.last_seen > 0 and time.monotonic() - self.last_seen < UNAVAILABLE_AFTER
+
+    @property
+    def transport_name(self) -> str:
+        """Nom public du transport utilisé pour l'émission."""
+        return type(self._transport).__name__
+
+    @property
+    def transport_info(self) -> dict[str, Any]:
+        """Informations publiques sur le transport d'émission."""
+        info: dict[str, Any] = {"type": self.transport_name}
+        if self._action:
+            info["action"] = self._action
+        return info
+
+    @property
+    def battery_used_wh(self) -> float:
+        """Énergie estimée consommée depuis la dernière recharge (Wh)."""
+        return self._battery_used_wh
+
+    @property
+    def battery_percent(self) -> int:
+        """Pourcentage estimé de batterie restante sur la power bank."""
+        return compute_battery_percent(self._battery_used_wh, self.battery_capacity_wh)
+
+    @property
+    def estimated_power_watts(self) -> float:
+        """Puissance instantanée estimée (W) selon le niveau de chauffe actif."""
+        if not (self.available and self.state.power):
+            return 0.0
+        return LEVEL_POWER_WATTS.get(self.state.level, DEFAULT_HEATING_WATTS)
 
     # -- Cycle de vie ---------------------------------------------------------
 
@@ -133,12 +164,27 @@ class VestCoordinator:
                 self.hass, self._async_periodic, timedelta(seconds=DIAGNOSTIC_INTERVAL)
             )
         )
+        if self.entry_id is not None:
+            if self.hass.is_running:
+                async_check_esphome_action_issue(self.hass, self.entry_id, self._action)
+            else:
+
+                @callback
+                def _on_started(_event: Event) -> None:
+                    if self.entry_id is not None:
+                        async_check_esphome_action_issue(self.hass, self.entry_id, self._action)
+
+                self._unsubs.append(
+                    self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _on_started)
+                )
+
         last = bluetooth.async_last_service_info(self.hass, self.address, connectable=False)
         if last is not None:
             self._async_on_advertisement(last, bluetooth.BluetoothChange.ADVERTISEMENT)
 
     @callback
     def async_stop(self) -> None:
+        self._update_battery()
         while self._unsubs:
             self._unsubs.pop()()
         self._transport.close()
@@ -159,7 +205,8 @@ class VestCoordinator:
         target.append(update)
 
         def _remove() -> None:
-            target.remove(update)
+            if update in target:
+                target.remove(update)
 
         return _remove
 
@@ -167,6 +214,35 @@ class VestCoordinator:
     def _notify(self, listeners: list[Callable[[], None]]) -> None:
         for update in list(listeners):
             update()
+
+    @callback
+    def _update_battery(self, now: datetime | None = None) -> None:
+        current = dt_util.utcnow() if now is None else now
+        if self._battery_last_ts is not None and self._was_available and self.state.power:
+            elapsed = max(0.0, (current - self._battery_last_ts).total_seconds())
+            self._battery_used_wh += estimate_energy_wh(self.state.level, elapsed)
+        self._battery_last_ts = current
+
+    @callback
+    def restore_battery_used_wh(self, used_wh: float) -> None:
+        """Restaure la consommation Wh enregistrée avant un redémarrage."""
+        if not self._battery_restored and used_wh >= 0:
+            self._battery_restored = True
+            self._battery_used_wh += used_wh
+
+    @callback
+    def async_reset_battery(self) -> None:
+        """Réinitialise le suivi batterie (power bank rechargée à 100 %)."""
+        self._battery_used_wh = 0.0
+        self._battery_last_ts = dt_util.utcnow()
+        self._battery_restored = True
+        self._notify(self._listeners)
+        self._notify(self._diag_listeners)
+
+    @callback
+    def _set_command_status(self, status: str) -> None:
+        self.last_command_status = status
+        self._notify(self._diag_listeners)
 
     @callback
     def _async_periodic(self, _now: datetime | None = None) -> None:
@@ -177,12 +253,15 @@ class VestCoordinator:
         last = bluetooth.async_last_service_info(self.hass, self.address, connectable=False)
         if last is not None and parse_status(last) is not None:
             seen = getattr(last, "time", None)
-            if seen is not None and seen > self.last_seen:
-                self.last_seen = seen
+            if isinstance(seen, (int, float)) and seen > self.last_seen:
+                self.last_seen = float(seen)
                 self.last_seen_at = dt_util.utcnow() - timedelta(
                     seconds=max(0.0, time.monotonic() - seen)
                 )
                 self.rssi = getattr(last, "rssi", self.rssi)
+        self._update_battery()
+        if self.entry_id is not None and self.hass.is_running:
+            async_check_esphome_action_issue(self.hass, self.entry_id, self._action)
         available = self.available
         if available != self._was_available:
             self._was_available = available
@@ -201,15 +280,37 @@ class VestCoordinator:
         status = parse_status(service_info)
         if status is None:
             return
-        self.last_seen = time.monotonic()
-        self.last_seen_at = dt_util.utcnow()
+
+        now_mono = time.monotonic()
+        seen = getattr(service_info, "time", None)
+        if isinstance(seen, (int, float)):
+            if seen < self.last_seen:
+                return
+            age = max(0.0, now_mono - seen)
+            self.last_seen = float(seen)
+            self.last_seen_at = dt_util.utcnow() - timedelta(seconds=age)
+        else:
+            self.last_seen = now_mono
+            self.last_seen_at = dt_util.utcnow()
+
         self.rssi = getattr(service_info, "rssi", None)
         new_state = state_from_status(status)
-        # N'écrit l'état dans HA que s'il a changé (le gilet annonce plusieurs fois par seconde)
-        if new_state == self.state and self._was_available:
+
+        # Une annonce mise en cache au démarrage peut être plus vieille que
+        # UNAVAILABLE_AFTER : ne pas marquer faussement le gilet en ligne.
+        if not self.available:
+            self.state = new_state
             return
+
+        self._update_battery()
+        state_changed = new_state != self.state
         self.state = new_state
+        was_available = self._was_available
         self._was_available = True
+        self._state_event.set()
+        # N'écrit l'état dans HA que s'il a changé (le gilet annonce plusieurs fois par seconde)
+        if not state_changed and was_available:
+            return
         self._notify(self._listeners)
 
     # -- Commandes ------------------------------------------------------------
@@ -222,21 +323,51 @@ class VestCoordinator:
         """
         async with self._command_lock:
             if not self.available:
+                self._set_command_status(CMD_STATUS_OUT_OF_RANGE)
                 raise HomeAssistantError(
                     translation_domain=DOMAIN,
                     translation_key="out_of_range",
                 )
+            confirm_timeout = CONFIRM_CHECKS * CONFIRM_INTERVAL
             for attempt in range(1, COMMAND_ATTEMPTS + 1):
                 self._seq = (self._seq + 1) & 0xFFFF or 1
                 payload = build_payload(self.address, value, cmd, self._seq)
                 _LOGGER.debug(
                     "Commande gilet %s (essai %s) : %s", self.address, attempt, payload.hex()
                 )
-                await self._transport.send(payload)
-                for _ in range(CONFIRM_CHECKS):
+                self._state_event.clear()
+                try:
+                    await self._transport.send(payload)
+                except HomeAssistantError as err:
+                    if err.translation_key == "action_missing" and self.entry_id is not None:
+                        async_check_esphome_action_issue(self.hass, self.entry_id, self._action)
+                    self._set_command_status(CMD_STATUS_ERROR)
+                    raise
+                except Exception:
+                    self._set_command_status(CMD_STATUS_ERROR)
+                    raise
+
+                if self.entry_id is not None and self._action:
+                    async_delete_esphome_action_issue(self.hass, self.entry_id)
+
+                deadline = time.monotonic() + confirm_timeout
+                while True:
                     if done(self.state):
+                        self._set_command_status(CMD_STATUS_OK)
                         return
-                    await asyncio.sleep(CONFIRM_INTERVAL)
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        break
+                    self._state_event.clear()
+                    if done(self.state):
+                        self._set_command_status(CMD_STATUS_OK)
+                        return
+                    try:
+                        await asyncio.wait_for(self._state_event.wait(), timeout=remaining)
+                    except TimeoutError:
+                        break
+
+            self._set_command_status(CMD_STATUS_TIMEOUT)
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="not_confirmed",
@@ -252,4 +383,12 @@ class VestCoordinator:
         await self._send(LEVEL_TEMPS[level], CMD_TEMP, lambda s: s.power and s.level == int(level))
 
     async def async_set_timer(self, minutes: int) -> None:
-        await self._send(int(minutes) * 60, CMD_TIMER, lambda s: s.timer_active == (minutes > 0))
+        target = int(minutes)
+        await self._send(target * 60, CMD_TIMER, lambda s: is_timer_confirmed(s, target))
+
+    async def async_boost(self) -> None:
+        """Lance un préchauffage rapide : 60 °C (niveau 3) pendant 15 minutes."""
+        if not self.state.power:
+            await self.async_turn_on()
+        await self.async_set_level(BOOST_LEVEL)
+        await self.async_set_timer(BOOST_MINUTES)
