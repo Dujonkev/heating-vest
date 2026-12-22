@@ -1,6 +1,7 @@
 {
   "domain": "heating_vest",
   "name": "Gilet chauffant (HEATING VEST)",
+  "after_dependencies": ["frontend", "http"],
   "bluetooth": [
     {
       "connectable": false,
@@ -22,5 +23,5 @@
     "custom_components.heating_vest"
   ],
   "requirements": [],
-  "version": "0.7.0"
+  "version": "0.8.0"
 }

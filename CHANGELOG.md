@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 0.8.0
+
+- **Carte Lovelace dédiée `custom:heating-vest-card`**, chargée automatiquement : température, niveaux, minuterie, boost, batterie et temps de chauffe du jour.
+- **Nouveau capteur « Autonomie estimée »** : temps de chauffe restant au niveau actuel, et pour chaque niveau en attribut.
+
 ## 0.7.0
 
 - **Thermostat** : une entité climat pour piloter le gilet comme un chauffage.

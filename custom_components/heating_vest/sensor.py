@@ -24,10 +24,10 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from . import VestConfigEntry
-from .const import COMMAND_STATUSES
+from .const import COMMAND_STATUSES, LEVEL_POWER_WATTS
 from .coordinator import VestCoordinator
 from .entity import VestEntity
-from .helpers import accumulate_daily_heating
+from .helpers import accumulate_daily_heating, autonomy_minutes
 
 PARALLEL_UPDATES = 0
 
@@ -46,6 +46,7 @@ async def async_setup_entry(
             VestLastSeenSensor(c, "last_seen"),
             VestHeatTimeSensor(c, "heat_today"),
             VestBatterySensor(c, "battery"),
+            VestAutonomySensor(c, "autonomy"),
             VestLastCommandStatusSensor(c, "last_command_status"),
         ]
     )
@@ -179,6 +180,32 @@ class VestHeatTimeSensor(VestEntity, RestoreSensor):
         self._last = now
         self._heating = self.coordinator.available and self.coordinator.state.power
         self.async_write_ha_state()
+
+
+class VestAutonomySensor(VestEntity, SensorEntity):
+    """Temps de chauffe restant estimé, au niveau actuel ou au dernier utilisé."""
+
+    _diagnostic_listener = True
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 0
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    def _minutes(self, level: int) -> int:
+        c = self.coordinator
+        return autonomy_minutes(c.battery_used_wh, c.battery_capacity_wh, level)
+
+    @property
+    def native_value(self) -> int:
+        return self._minutes(self.coordinator.state.level)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, int]:
+        return {f"level_{level}_min": self._minutes(level) for level in LEVEL_POWER_WATTS}
 
 
 class VestBatterySensor(VestEntity, RestoreSensor):

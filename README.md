@@ -87,12 +87,27 @@ Le champ **Action ESPHome** vaut par défaut `esphome.gilet_chauffant_ble_send_a
 | `sensor` **Temps restant** | Temps restant de la minuterie |
 | `sensor` **Temps de chauffe aujourd'hui** | Minutes de chauffe depuis minuit (historique jour par jour dans les statistiques) |
 | `sensor` **Batterie estimée** | Autonomie restante estimée (%) selon la capacité Wh configurée et la puissance par niveau |
+| `sensor` **Autonomie estimée** | Minutes de chauffe restantes au niveau actuel ; `level_1_min` à `level_3_min` en attributs |
 | `binary_sensor` **À portée** *(diagnostic)* | Allumé tant que le gilet est entendu; toujours disponible, idéal pour une automatisation « gilet hors de portée » |
 | `sensor` **Force du signal** *(diagnostic)* | RSSI de la dernière annonce (dBm), rafraîchi toutes les 30 s |
 | `sensor` **Dernière annonce** *(diagnostic)* | Heure de la dernière annonce reçue (reste visible hors de portée) |
 | `sensor` **Statut dernière commande** *(diagnostic)* | Résultat de la dernière commande (`ok`, `out_of_range`, `timeout`, `error`) |
 
 Les icônes suivent l'état : flamme allumée ou éteinte, thermomètre selon le niveau, Bluetooth connecté ou non.
+
+## 🃏 Carte dédiée (`custom:heating-vest-card`)
+
+<p align="center"><img src="docs/carte.png" alt="Carte Gilet chauffant, thèmes clair et sombre" width="720"></p>
+
+Température, niveaux, minuterie, boost, batterie estimée et **autonomie restante** au niveau actuel.
+
+La carte est fournie et chargée automatiquement par l'intégration. Tableau de bord → **Modifier** → **+ Ajouter une carte** → cherche « Gilet chauffant », ou en YAML :
+
+```yaml
+type: custom:heating-vest-card
+```
+
+Elle retrouve les entités toute seule. Avec plusieurs appareils, choisis le bon dans l'éditeur de la carte.
 
 ## 🎨 Carte prête à l'emploi
 

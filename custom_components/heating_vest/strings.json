@@ -102,6 +102,9 @@
           "timeout": "Not confirmed",
           "error": "Error"
         }
+      },
+      "autonomy": {
+        "name": "Estimated heating time left"
       }
     },
     "binary_sensor": {
