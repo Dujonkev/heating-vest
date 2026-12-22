@@ -3,6 +3,7 @@
   "name": "Gilet chauffant (HEATING VEST)",
   "bluetooth": [
     {
+      "connectable": false,
       "local_name": "ves*"
     }
   ],
@@ -17,6 +18,9 @@
   "integration_type": "device",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/Dujonkev/heating-vest/issues",
+  "loggers": [
+    "custom_components.heating_vest"
+  ],
   "requirements": [],
   "version": "0.6.0"
 }

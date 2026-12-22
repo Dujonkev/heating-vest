@@ -7,20 +7,24 @@
         "description": "Adresse Bluetooth du gilet (annonce « ves »). Action ESPHome : celle de votre ESP32 émetteur (laisser vide pour utiliser l'adaptateur Bluetooth local, expérimental).",
         "data": {
           "address": "Adresse MAC",
+          "name": "Nom du gilet (optionnel)",
           "esphome_action": "Action ESPHome d'émission"
         }
       },
       "confirm": {
         "description": "Ajouter le gilet chauffant {address} ?\n\nAction ESPHome : celle de votre ESP32 émetteur (laisser vide pour utiliser l'adaptateur Bluetooth local, expérimental).",
         "data": {
+          "name": "Nom du gilet (optionnel)",
           "esphome_action": "Action ESPHome d'émission"
         }
       },
       "reconfigure": {
-        "title": "Remplacer le gilet",
-        "description": "Indiquez l'adresse Bluetooth du nouveau gilet. Les entités et les automatisations sont conservées.",
+        "title": "Reconfigurer le gilet",
+        "description": "Modifiez l'adresse Bluetooth, le nom du gilet ou l'action ESPHome d'émission. Les entités et les automatisations sont conservées.",
         "data": {
-          "address": "Adresse MAC"
+          "address": "Adresse MAC",
+          "name": "Nom du gilet (optionnel)",
+          "esphome_action": "Action ESPHome d'émission"
         }
       }
     },
@@ -49,6 +53,28 @@
         "name": "Minuterie"
       }
     },
+    "climate": {
+      "climate": {
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "low": "Bas (40 °C)",
+              "medium": "Moyen (50 °C)",
+              "high": "Fort (60 °C)"
+            }
+          }
+        }
+      }
+    },
+    "button": {
+      "boost": {
+        "name": "Boost (60 °C / 15 min)"
+      },
+      "reset_battery": {
+        "name": "Réinitialiser la batterie"
+      }
+    },
     "sensor": {
       "setpoint": {
         "name": "Température de consigne"
@@ -64,6 +90,18 @@
       },
       "heat_today": {
         "name": "Temps de chauffe aujourd'hui"
+      },
+      "battery": {
+        "name": "Batterie estimée"
+      },
+      "last_command_status": {
+        "name": "Statut dernière commande",
+        "state": {
+          "ok": "Confirmée",
+          "out_of_range": "Hors de portée",
+          "timeout": "Non confirmée",
+          "error": "Erreur"
+        }
       }
     },
     "binary_sensor": {
@@ -75,14 +113,22 @@
   "options": {
     "step": {
       "init": {
-        "description": "Action ESPHome utilisée pour envoyer les commandes (vide = adaptateur Bluetooth local, expérimental).",
+        "description": "Configurez l'action ESPHome d'émission (vide = adaptateur Bluetooth local, expérimental) et la capacité de votre batterie externe en Wh pour l'estimation d'autonomie (ex. 37 Wh pour 10 000 mAh à 3,7 V).",
         "data": {
-          "esphome_action": "Action ESPHome d'émission"
+          "esphome_action": "Action ESPHome d'émission",
+          "battery_capacity_wh": "Capacité de la batterie (Wh)"
         }
       }
     },
     "error": {
-      "invalid_action": "Action invalide : format attendu « esphome.nom_de_l_action », ou vide."
+      "invalid_action": "Action invalide : format attendu « esphome.nom_de_l_action », ou vide.",
+      "invalid_battery_capacity": "Capacité invalide : indiquez une valeur entre 5 et 200 Wh."
+    }
+  },
+  "issues": {
+    "esphome_action_missing": {
+      "title": "Action ESPHome d'émission indisponible",
+      "description": "L'action ESPHome configurée `{action}` n'est actuellement pas disponible dans Home Assistant. Vérifiez que votre ESP32 émetteur est alimenté et connecté, ou modifiez l'action dans les options ou la reconfiguration de l'intégration Gilet chauffant."
     }
   },
   "exceptions": {
@@ -97,6 +143,9 @@
     },
     "action_missing": {
       "message": "L'action {action} n'existe pas : l'ESP32 émetteur est-il en ligne ?"
+    },
+    "invalid_preset": {
+      "message": "Mode préréglé de chauffe inconnu : {preset}"
     }
   }
 }

@@ -32,7 +32,7 @@ blueprint:
             - { label: Dimanche, value: sun }
     travel_time:
       name: Durée du trajet (capteur en minutes, optionnel)
-      description: Par exemple sensor.waze_trajet_maison_vers_cosmo. Vide = 0 min.
+      description: Par exemple sensor.waze_trajet_domicile_travail. Vide = 0 min.
       default: ""
       selector:
         entity:

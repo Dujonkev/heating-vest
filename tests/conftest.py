@@ -1,4 +1,5 @@
 """Fixtures : annonces BLE fictives du gilet et émetteur simulé."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -10,9 +11,7 @@ from homeassistant.core import HomeAssistant
 ADDRESS = "ED:67:3B:5A:CD:C0"
 
 
-def status_bytes(
-    *, power: bool, level: int = 2, temperature: int = 50, timer_s: int = 0
-) -> bytes:
+def status_bytes(*, power: bool, level: int = 2, temperature: int = 50, timer_s: int = 0) -> bytes:
     """16 octets d'état, tels que diffusés par le gilet."""
     out = bytearray(bytes.fromhex("eebc35000a") + bytes(11))
     out[8:10] = timer_s.to_bytes(2, "little")
@@ -35,11 +34,13 @@ class FakeServiceInfo:
     service_uuids: list[str] = field(default_factory=list)
     address: str = ADDRESS
     name: str = "ves"
+    time: float | None = None
 
 
 def adv(**kwargs) -> FakeServiceInfo:
     rssi = kwargs.pop("rssi", -60)
-    return FakeServiceInfo(raw=raw_adv(status_bytes(**kwargs)), rssi=rssi)
+    seen_time = kwargs.pop("time", None)
+    return FakeServiceInfo(raw=raw_adv(status_bytes(**kwargs)), rssi=rssi, time=seen_time)
 
 
 class FakeTransport:

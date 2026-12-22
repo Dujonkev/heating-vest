@@ -1,4 +1,5 @@
 """Configuration du gilet chauffant."""
+
 from __future__ import annotations
 
 import re
@@ -19,7 +20,18 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
-from .const import CONF_ADDRESS, CONF_SERVICE, DEFAULT_SERVICE, DOMAIN
+from .const import (
+    CONF_ADDRESS,
+    CONF_BATTERY_CAPACITY,
+    CONF_NAME,
+    CONF_SERVICE,
+    DEFAULT_BATTERY_CAPACITY_WH,
+    DEFAULT_SERVICE,
+    DOMAIN,
+    MAX_BATTERY_CAPACITY_WH,
+    MIN_BATTERY_CAPACITY_WH,
+)
+from .helpers import default_vest_name
 
 _MAC = re.compile(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$")
 _ACTION = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
@@ -32,7 +44,7 @@ def _action_error(action: str) -> str | None:
     return None
 
 
-def _service_schema(default: str) -> dict:
+def _service_schema(default: str) -> dict[Any, Any]:
     return {vol.Optional(CONF_SERVICE, default=default): str}
 
 
@@ -66,33 +78,45 @@ class VestConfigFlow(ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
         return VestOptionsFlow()
 
-    async def async_step_bluetooth(self, discovery_info: BluetoothServiceInfoBleak) -> ConfigFlowResult:
+    async def async_step_bluetooth(
+        self, discovery_info: BluetoothServiceInfoBleak
+    ) -> ConfigFlowResult:
         await self.async_set_unique_id(discovery_info.address.upper())
         self._abort_if_unique_id_configured()
         self._discovery = discovery_info
         self.context["title_placeholders"] = {"name": discovery_info.address}
         return await self.async_step_confirm()
 
-    async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+    async def async_step_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         assert self._discovery
+        address = self._discovery.address.upper()
         errors: dict[str, str] = {}
         action = DEFAULT_SERVICE
+        name = default_vest_name(address)
         if user_input is not None:
             action = user_input.get(CONF_SERVICE, "").strip()
+            name = user_input.get(CONF_NAME, "").strip() or default_vest_name(address)
             if error := _action_error(action):
                 errors[CONF_SERVICE] = error
             else:
                 return self.async_create_entry(
-                    title="Gilet chauffant",
+                    title=name,
                     data={
-                        CONF_ADDRESS: self._discovery.address.upper(),
+                        CONF_ADDRESS: address,
                         CONF_SERVICE: action,
                     },
                 )
         return self.async_show_form(
             step_id="confirm",
-            data_schema=vol.Schema(_service_schema(action)),
-            description_placeholders={"address": self._discovery.address},
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(CONF_NAME, default=name): str,
+                    **_service_schema(action),
+                }
+            ),
+            description_placeholders={"address": address},
             errors=errors,
         )
 
@@ -100,9 +124,11 @@ class VestConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         action = DEFAULT_SERVICE
         default = ""
+        name = ""
         if user_input is not None:
             address = user_input[CONF_ADDRESS].strip().upper().replace("-", ":")
             action = user_input.get(CONF_SERVICE, "").strip()
+            name = user_input.get(CONF_NAME, "").strip()
             default = address
             if not _MAC.match(address):
                 errors[CONF_ADDRESS] = "invalid_address"
@@ -112,7 +138,7 @@ class VestConfigFlow(ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(address)
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
-                    title="Gilet chauffant",
+                    title=name or default_vest_name(address),
                     data={CONF_ADDRESS: address, CONF_SERVICE: action},
                 )
         else:
@@ -125,53 +151,110 @@ class VestConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
-                {vol.Required(CONF_ADDRESS, default=default): str, **_service_schema(action)}
+                {
+                    vol.Required(CONF_ADDRESS, default=default): str,
+                    vol.Optional(CONF_NAME, default=name): str,
+                    **_service_schema(action),
+                }
             ),
             errors=errors,
         )
 
-    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Remplacer le gilet ou corriger son adresse, sans perdre ses entités."""
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Remplacer le gilet ou modifier ses réglages sans perdre ses entités."""
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
-        address = entry.data[CONF_ADDRESS]
+        old_address = entry.data[CONF_ADDRESS]
+        address = old_address
+        action = entry.options.get(CONF_SERVICE, entry.data.get(CONF_SERVICE, DEFAULT_SERVICE))
+        name = entry.title
         if user_input is not None:
             address = user_input[CONF_ADDRESS].strip().upper().replace("-", ":")
+            action = user_input.get(CONF_SERVICE, action).strip()
+            submitted_name = user_input.get(CONF_NAME, name).strip()
+            name = submitted_name
             if not _MAC.match(address):
                 errors[CONF_ADDRESS] = "invalid_address"
+            elif error := _action_error(action):
+                errors[CONF_SERVICE] = error
             else:
-                await self.async_set_unique_id(address)
-                self._abort_if_unique_id_configured()
-                _move_registry(self.hass, entry, entry.data[CONF_ADDRESS], address)
-                listening = bool(entry.update_listeners)
-                self.hass.config_entries.async_update_entry(
-                    entry, unique_id=address, data={**entry.data, CONF_ADDRESS: address}
+                if address != old_address:
+                    await self.async_set_unique_id(address)
+                    self._abort_if_unique_id_configured()
+                    _move_registry(self.hass, entry, old_address, address)
+                    if not submitted_name or submitted_name == default_vest_name(old_address):
+                        name = default_vest_name(address)
+                elif not submitted_name:
+                    name = default_vest_name(address)
+
+                new_data = {**entry.data, CONF_ADDRESS: address, CONF_SERVICE: action}
+                new_options = dict(entry.options)
+                if CONF_SERVICE in new_options:
+                    new_options[CONF_SERVICE] = action
+                return self.async_update_reload_and_abort(
+                    entry,
+                    unique_id=address,
+                    title=name,
+                    data=new_data,
+                    options=new_options,
                 )
-                if not listening:  # entrée en erreur : personne n'écoute la mise à jour
-                    self.hass.config_entries.async_schedule_reload(entry.entry_id)
-                return self.async_abort(reason="reconfigure_successful")
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=vol.Schema({vol.Required(CONF_ADDRESS, default=address): str}),
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_ADDRESS, default=address): str,
+                    vol.Optional(CONF_NAME, default=name): str,
+                    **_service_schema(action),
+                }
+            ),
             errors=errors,
         )
 
 
 class VestOptionsFlow(OptionsFlow):
-    """Permet de changer l'action ESPHome utilisée pour émettre."""
+    """Permet de changer l'action ESPHome et la capacité de la batterie."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
+        current_action = self.config_entry.options.get(
+            CONF_SERVICE, self.config_entry.data.get(CONF_SERVICE, DEFAULT_SERVICE)
+        )
+        current_capacity = float(
+            self.config_entry.options.get(CONF_BATTERY_CAPACITY, DEFAULT_BATTERY_CAPACITY_WH)
+        )
         if user_input is not None:
-            current = user_input.get(CONF_SERVICE, "").strip()
-            if error := _action_error(current):
+            current_action = user_input.get(CONF_SERVICE, "").strip()
+            raw_capacity = user_input.get(CONF_BATTERY_CAPACITY, current_capacity)
+            try:
+                capacity = float(raw_capacity)
+            except (TypeError, ValueError):
+                capacity = -1.0
+
+            if error := _action_error(current_action):
                 errors[CONF_SERVICE] = error
-            else:
-                return self.async_create_entry(data={CONF_SERVICE: current})
-        else:
-            current = self.config_entry.options.get(
-                CONF_SERVICE, self.config_entry.data.get(CONF_SERVICE, DEFAULT_SERVICE)
-            )
+            if not (MIN_BATTERY_CAPACITY_WH <= capacity <= MAX_BATTERY_CAPACITY_WH):
+                errors[CONF_BATTERY_CAPACITY] = "invalid_battery_capacity"
+
+            if not errors:
+                return self.async_create_entry(
+                    data={
+                        CONF_SERVICE: current_action,
+                        CONF_BATTERY_CAPACITY: round(capacity, 1),
+                    }
+                )
+            current_capacity = capacity if capacity > 0 else current_capacity
+
         return self.async_show_form(
-            step_id="init", data_schema=vol.Schema(_service_schema(current)), errors=errors
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    **_service_schema(current_action),
+                    vol.Optional(CONF_BATTERY_CAPACITY, default=current_capacity): vol.Coerce(
+                        float
+                    ),
+                }
+            ),
+            errors=errors,
         )

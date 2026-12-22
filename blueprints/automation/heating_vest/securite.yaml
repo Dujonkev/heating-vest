@@ -35,7 +35,7 @@ blueprint:
           unit_of_measurement: h
     notify:
       name: Prévenir sur (optionnel)
-      description: Une action de notification, par exemple notify.mobile_app_galaxy_s24kevin.
+      description: Une action de notification, par exemple notify.mobile_app_mon_telephone.
       default: ""
       selector:
         text:

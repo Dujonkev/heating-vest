@@ -23,6 +23,23 @@
         "default": "mdi:timer-outline"
       }
     },
+    "climate": {
+      "climate": {
+        "default": "mdi:heat-wave",
+        "state": {
+          "off": "mdi:snowflake-melt",
+          "heat": "mdi:heat-wave"
+        }
+      }
+    },
+    "button": {
+      "boost": {
+        "default": "mdi:fire"
+      },
+      "reset_battery": {
+        "default": "mdi:battery-sync"
+      }
+    },
     "sensor": {
       "setpoint": {
         "default": "mdi:thermometer-chevron-up"
@@ -35,6 +52,15 @@
       },
       "heat_today": {
         "default": "mdi:timer-sand-complete"
+      },
+      "last_command_status": {
+        "default": "mdi:send-check-outline",
+        "state": {
+          "ok": "mdi:check-circle-outline",
+          "out_of_range": "mdi:bluetooth-off",
+          "timeout": "mdi:timer-alert-outline",
+          "error": "mdi:alert-circle-outline"
+        }
       }
     },
     "binary_sensor": {

@@ -7,20 +7,24 @@
         "description": "Bluetooth address of the vest (advertises as \"ves\"). ESPHome action: the one of your transmitter ESP32 (leave empty to use the local Bluetooth adapter, experimental).",
         "data": {
           "address": "MAC address",
+          "name": "Vest name (optional)",
           "esphome_action": "ESPHome transmit action"
         }
       },
       "confirm": {
         "description": "Add heated vest {address}?\n\nESPHome action: the one of your transmitter ESP32 (leave empty to use the local Bluetooth adapter, experimental).",
         "data": {
+          "name": "Vest name (optional)",
           "esphome_action": "ESPHome transmit action"
         }
       },
       "reconfigure": {
-        "title": "Replace the vest",
-        "description": "Enter the Bluetooth address of the new vest. Entities and automations are kept.",
+        "title": "Reconfigure the vest",
+        "description": "Update the Bluetooth address, vest name, or ESPHome transmit action. Entities and automations are kept.",
         "data": {
-          "address": "MAC address"
+          "address": "MAC address",
+          "name": "Vest name (optional)",
+          "esphome_action": "ESPHome transmit action"
         }
       }
     },
@@ -49,6 +53,28 @@
         "name": "Timer"
       }
     },
+    "climate": {
+      "climate": {
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "low": "Low (40 °C)",
+              "medium": "Medium (50 °C)",
+              "high": "High (60 °C)"
+            }
+          }
+        }
+      }
+    },
+    "button": {
+      "boost": {
+        "name": "Boost (60 °C / 15 min)"
+      },
+      "reset_battery": {
+        "name": "Reset battery"
+      }
+    },
     "sensor": {
       "setpoint": {
         "name": "Target temperature"
@@ -64,6 +90,18 @@
       },
       "heat_today": {
         "name": "Heating time today"
+      },
+      "battery": {
+        "name": "Estimated battery"
+      },
+      "last_command_status": {
+        "name": "Last command status",
+        "state": {
+          "ok": "Confirmed",
+          "out_of_range": "Out of range",
+          "timeout": "Not confirmed",
+          "error": "Error"
+        }
       }
     },
     "binary_sensor": {
@@ -75,14 +113,22 @@
   "options": {
     "step": {
       "init": {
-        "description": "ESPHome action used to send commands (empty = local Bluetooth adapter, experimental).",
+        "description": "Configure the ESPHome transmit action (empty = local Bluetooth adapter, experimental) and your power-bank capacity in Wh for battery estimation (e.g. 37 Wh for 10,000 mAh @ 3.7 V).",
         "data": {
-          "esphome_action": "ESPHome transmit action"
+          "esphome_action": "ESPHome transmit action",
+          "battery_capacity_wh": "Power-bank capacity (Wh)"
         }
       }
     },
     "error": {
-      "invalid_action": "Invalid action: expected \"esphome.action_name\", or empty."
+      "invalid_action": "Invalid action: expected \"esphome.action_name\", or empty.",
+      "invalid_battery_capacity": "Invalid capacity: enter a value between 5 and 200 Wh."
+    }
+  },
+  "issues": {
+    "esphome_action_missing": {
+      "title": "ESPHome transmit action unavailable",
+      "description": "The configured ESPHome action `{action}` is currently not available in Home Assistant. Check that your transmitter ESP32 is powered on and connected, or update the action in the Heated Vest integration options or reconfigure flow."
     }
   },
   "exceptions": {
@@ -97,6 +143,9 @@
     },
     "action_missing": {
       "message": "The action {action} does not exist: is the ESP32 transmitter online?"
+    },
+    "invalid_preset": {
+      "message": "Unknown heating preset: {preset}"
     }
   }
 }
