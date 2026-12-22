@@ -253,7 +253,11 @@ class VestCoordinator:
         last = bluetooth.async_last_service_info(self.hass, self.address, connectable=False)
         if last is not None and parse_status(last) is not None:
             seen = getattr(last, "time", None)
-            if isinstance(seen, (int, float)) and seen > self.last_seen:
+            # last_seen_at None : première annonce lue, même si son horodatage
+            # monotone est très ancien (machine démarrée depuis peu).
+            if isinstance(seen, (int, float)) and (
+                self.last_seen_at is None or seen > self.last_seen
+            ):
                 self.last_seen = float(seen)
                 self.last_seen_at = dt_util.utcnow() - timedelta(
                     seconds=max(0.0, time.monotonic() - seen)
