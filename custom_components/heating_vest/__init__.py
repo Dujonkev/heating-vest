@@ -5,6 +5,8 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
 
 from .const import (
     CONF_ADDRESS,
@@ -12,8 +14,10 @@ from .const import (
     CONF_SERVICE,
     DEFAULT_BATTERY_CAPACITY_WH,
     DEFAULT_SERVICE,
+    DOMAIN,
 )
 from .coordinator import VestCoordinator
+from .frontend import async_register_card
 from .repairs import async_delete_esphome_action_issue
 
 PLATFORMS: list[Platform] = [
@@ -27,6 +31,14 @@ PLATFORMS: list[Platform] = [
 ]
 
 type VestConfigEntry = ConfigEntry[VestCoordinator]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Déclare la carte Lovelace."""
+    await async_register_card(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: VestConfigEntry) -> bool:

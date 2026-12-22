@@ -154,6 +154,13 @@ def estimate_energy_wh(level: int, elapsed_seconds: float) -> float:
     return watts * (elapsed_seconds / 3600.0)
 
 
+def autonomy_minutes(used_wh: float, capacity_wh: float, level: int) -> int:
+    """Minutes de chauffe restantes estimées à ce niveau."""
+    remaining = max(0.0, capacity_wh - max(0.0, used_wh))
+    watts = LEVEL_POWER_WATTS.get(level, DEFAULT_HEATING_WATTS)
+    return round(remaining / watts * 60)
+
+
 def compute_battery_percent(used_wh: float, capacity_wh: float) -> int:
     """Calcule le pourcentage estimé de batterie restante (0..100)."""
     if capacity_wh <= 0:

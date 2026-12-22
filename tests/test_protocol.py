@@ -10,6 +10,7 @@ import pytest
 from custom_components.heating_vest.const import CMD_POWER, POWER_ON
 from custom_components.heating_vest.coordinator import parse_status, state_from_status
 from custom_components.heating_vest.helpers import (
+    autonomy_minutes,
     VestState,
     accumulate_daily_heating,
     compute_battery_percent,
@@ -127,3 +128,10 @@ def test_battery_energy_estimation() -> None:
     assert compute_battery_percent(37.0, 37.0) == 0
     assert compute_battery_percent(50.0, 37.0) == 0
     assert compute_battery_percent(0.0, 0.0) == 0
+
+
+def test_autonomy_minutes() -> None:
+    full = autonomy_minutes(0, 40, 1)
+    assert full > autonomy_minutes(0, 40, 3) > 0
+    assert autonomy_minutes(20, 40, 1) == pytest.approx(full / 2, abs=1)
+    assert autonomy_minutes(50, 40, 2) == 0

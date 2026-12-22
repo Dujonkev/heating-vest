@@ -102,6 +102,9 @@
           "timeout": "Non confirmée",
           "error": "Erreur"
         }
+      },
+      "autonomy": {
+        "name": "Autonomie estimée"
       }
     },
     "binary_sensor": {

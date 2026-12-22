@@ -61,6 +61,9 @@
           "timeout": "mdi:timer-alert-outline",
           "error": "mdi:alert-circle-outline"
         }
+      },
+      "autonomy": {
+        "default": "mdi:battery-clock"
       }
     },
     "binary_sensor": {
