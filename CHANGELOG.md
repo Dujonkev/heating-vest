@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 0.7.0
+
+- **Thermostat** : une entité climat pour piloter le gilet comme un chauffage.
+- **Bouton « Boost »** (60 °C pendant 15 min) et bouton **« Réinitialiser la batterie »**.
+- **Capteurs** « Batterie estimée » et « Statut de la dernière commande ».
+- Nom du gilet au choix, et **reconfigurer** sans supprimer l'intégration.
+- **Réparation** si l'action ESPHome d'émission n'est plus disponible ; configuration ESPHome mise à jour.
+- La dernière annonce Bluetooth est prise en compte au démarrage, même juste après le démarrage de la machine.
+- Icônes pour toutes les entités, textes français et anglais complets.
+
 ## 0.6.0
 
 - **Reconfigurer** : change l'adresse Bluetooth (gilet remplacé) sans perdre les entités, l'historique ni les automatisations.
