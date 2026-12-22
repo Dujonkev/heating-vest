@@ -288,7 +288,7 @@ class VestCoordinator:
         now_mono = time.monotonic()
         seen = getattr(service_info, "time", None)
         if isinstance(seen, (int, float)):
-            if seen < self.last_seen:
+            if self.last_seen_at is not None and seen < self.last_seen:
                 return
             age = max(0.0, now_mono - seen)
             self.last_seen = float(seen)
