@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import re
 from typing import Any
 
@@ -69,6 +70,28 @@ def _move_registry(hass: HomeAssistant, entry: ConfigEntry, old: str, new: str) 
 
 class VestConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @callback
+    def _async_save_and_abort(
+        self,
+        entry: ConfigEntry,
+        reason: str = "reconfigure_successful",
+        *,
+        data_updates: Mapping[str, Any] | None = None,
+        **changes: Any,
+    ) -> ConfigFlowResult:
+        """Enregistre les réglages, recharge une seule fois et termine.
+
+        L'écouteur de mise à jour recharge déjà l'intégration : on ne le fait nous-mêmes
+        que s'il n'est pas là (entrée en erreur) ou si rien n'a changé.
+        """
+        if data_updates is not None:
+            changes["data"] = {**entry.data, **data_updates}
+        listening = bool(entry.update_listeners)
+        changed = self.hass.config_entries.async_update_entry(entry, **changes)
+        if not (changed and listening):
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        return self.async_abort(reason=reason)
 
     def __init__(self) -> None:
         self._discovery: BluetoothServiceInfoBleak | None = None
@@ -193,7 +216,7 @@ class VestConfigFlow(ConfigFlow, domain=DOMAIN):
                 new_options = dict(entry.options)
                 if CONF_SERVICE in new_options:
                     new_options[CONF_SERVICE] = action
-                return self.async_update_reload_and_abort(
+                return self._async_save_and_abort(
                     entry,
                     unique_id=address,
                     title=name,

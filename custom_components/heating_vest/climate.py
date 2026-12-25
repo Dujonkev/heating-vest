@@ -40,10 +40,26 @@ async def async_setup_entry(
     async_add_entities([VestClimate(entry.runtime_data, "climate")])
 
 
-class VestClimate(VestEntity, ClimateEntity):
+if hasattr(ClimateEntity, "native_target_temperature"):
+    _VestClimateBase = ClimateEntity
+else:
+
+    class _VestClimateBase(ClimateEntity):
+        """Anciens noms des températures, pour les versions de HA sans les « native_* »."""
+
+        @property
+        def temperature_unit(self) -> str:
+            return self._attr_native_temperature_unit
+
+        @property
+        def target_temperature(self) -> float | None:
+            return self.native_target_temperature
+
+
+class VestClimate(VestEntity, _VestClimateBase):
     """Thermostat natif permettant l'usage avec la carte Thermostat, Assist et HomeKit."""
 
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
     _attr_preset_modes = [PRESET_LOW, PRESET_MEDIUM, PRESET_HIGH]
     _attr_supported_features = (
@@ -65,7 +81,7 @@ class VestClimate(VestEntity, ClimateEntity):
         return HVACAction.HEATING if self.coordinator.state.power else HVACAction.OFF
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         state = self.coordinator.state
         if state.temperature > 0:
             return float(state.temperature)
