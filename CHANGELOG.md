@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 0.8.1
+
+- **Home Assistant 2027** : le thermostat utilise les nouveaux noms de températures ; les anciens disparaissent en 2027.11. Il marche toujours sur les versions précédentes.
+- **Reconfigurer** : l'intégration ne se recharge plus deux fois de suite après la modification.
+
 ## 0.8.0
 
 - **Carte Lovelace dédiée `custom:heating-vest-card`**, chargée automatiquement : température, niveaux, minuterie, boost, batterie et temps de chauffe du jour.

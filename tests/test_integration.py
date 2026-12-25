@@ -478,12 +478,16 @@ async def test_reconfigure_moves_entities_to_new_vest(hass: HomeAssistant, setup
     assert len(dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)) == 1
 
 
-async def test_reconfigure_same_mac_updates_action_and_name(hass: HomeAssistant, setup) -> None:
+async def test_reconfigure_same_mac_updates_action_and_name(
+    hass: HomeAssistant, setup, monkeypatch
+) -> None:
     """Reconfigurer en gardant la même MAC met à jour l'action ESPHome et le nom."""
     entry, *_ = setup
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
     )
+    reload = AsyncMock(wraps=hass.config_entries.async_reload)
+    monkeypatch.setattr(hass.config_entries, "async_reload", reload)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {
@@ -495,6 +499,7 @@ async def test_reconfigure_same_mac_updates_action_and_name(hass: HomeAssistant,
     await hass.async_block_till_done()
 
     assert result["reason"] == "reconfigure_successful"
+    assert reload.await_count == 1
     assert entry.unique_id == ADDRESS
     assert entry.title == "Gilet Moto"
     assert entry.data["esphome_action"] == "esphome.nouveau_emetteur_send_adv"
