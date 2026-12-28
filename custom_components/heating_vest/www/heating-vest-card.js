@@ -167,7 +167,7 @@ class DjCard extends HTMLElement {
 
 const BASE_CSS = `
 :host{display:block}*{box-sizing:border-box}
-ha-card{--ic:color-mix(in srgb,var(--a) 72%,var(--primary-text-color));overflow:hidden;padding:0;color:var(--primary-text-color)}
+ha-card{container-type:inline-size;--ic:color-mix(in srgb,var(--a) 72%,var(--primary-text-color));overflow:hidden;padding:0;color:var(--primary-text-color)}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;text-align:inherit}
 button:focus-visible,input:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
 button:disabled{opacity:.45;cursor:default}
@@ -205,6 +205,7 @@ ha-icon{--mdc-icon-size:20px;display:inline-flex;flex:none}
 .note.bad{background:color-mix(in srgb,var(--error-color,#d33) 16%,transparent)}
 .empty{padding:28px 18px;text-align:center;color:var(--secondary-text-color);font-size:14.5px}
 input[type=text]{flex:1;min-width:0;height:46px;padding:0 14px;border-radius:14px;border:1px solid var(--divider-color,rgba(127,127,127,.35));background:var(--card-background-color,#fff);color:var(--primary-text-color);font:inherit;font-size:16px}
+@container (max-width:340px){.hero{padding:14px;gap:10px}.big{font-size:34px}.in{padding:12px;gap:10px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.btn{min-width:0;font-size:13.5px;padding:8px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 `;
 
