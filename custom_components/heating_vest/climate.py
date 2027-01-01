@@ -5,13 +5,12 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.climate import (
-    ATTR_HVAC_MODE,
     ClimateEntity,
     ClimateEntityFeature,
     HVACAction,
     HVACMode,
 )
-from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
+from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -30,6 +29,11 @@ from .entity import VestEntity
 from .helpers import temperature_to_level
 
 PARALLEL_UPDATES = 1
+
+# Clés des paramètres de climate.set_temperature. Écrites en toutes lettres : les
+# constantes ATTR_* sont dépréciées depuis HA 2027.1 (retrait prévu en 2028.2).
+ATTR_HVAC_MODE = "hvac_mode"
+ATTR_TEMPERATURE = "temperature"
 
 
 async def async_setup_entry(

@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 0.8.2
+
+- **Compatibilité Home Assistant 2027.1** : plus d'avertissement de dépréciation des constantes `ATTR_HVAC_MODE` et `ATTR_TEMPERATURE` au démarrage (retrait prévu en 2028.2).
+
 ## 0.8.1
 
 - **Home Assistant 2027** : le thermostat utilise les nouveaux noms de températures ; les anciens disparaissent en 2027.11. Il marche toujours sur les versions précédentes.
